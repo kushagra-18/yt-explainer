@@ -40,7 +40,8 @@
   }
 
   function netmap(S, p, P) {
-    var NETS = window.YT_NETS || {}, N = NETS[p.net || 'mumbai'], NS = 'http://www.w3.org/2000/svg';
+    p = p || {};
+    var NETS = window.YT_NETS || {}, N = NETS[p.net || 'mumbai'], NS = 'http://www.w3.org/2000/svg', VW = p._w || 1920; // _w: panel width (split screen)
     if (!N) { S.add('mid', el('div', 'k', 'position:absolute;left:100px;top:100px;font-size:60px;color:red', 'net "' + K.esc(p.net) + '" not found')); return; }
     var PR = projection(N), prj = PR.prj, B = N.base || {};
     var lines = N.lines || {}, segsAll = N.segs || {}, blocksAll = N.blocks || {}, stAll = N.st || {};
@@ -71,7 +72,7 @@
       if (!pts.length) Object.keys(stAll).forEach(function (k) { pts.push(W(stAll[k])); });
       var xs = pts.map(function (q) { return q[0]; }), ys = pts.map(function (q) { return q[1]; });
       var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
-      var h = Math.max(y1 - y0, (x1 - x0) * 9 / 16) * 1.3 + 1e-3;
+      var h = Math.max(y1 - y0, (x1 - x0) * 1080 / VW) * 1.3 + 1e-3;
       return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 + h * 0.03, h: h };
     };
     var vw = function (v) {
@@ -86,7 +87,7 @@
     var cam = function (lt) {
       var k = K.E.io(K.clamp((lt - vt[0]) / Math.max(0.5, vt[1] - vt[0]), 0, 1));
       var h = Math.exp(K.lerp(Math.log(v0.h), Math.log(v1.h), k)) * (1 + 0.025 * (lt / Math.max(S.dur, 1))); // slow drift: never frozen
-      var cx = K.lerp(v0.cx, v1.cx, k), cy = K.lerp(v0.cy, v1.cy, k), w = h * 16 / 9;
+      var cx = K.lerp(v0.cx, v1.cx, k), cy = K.lerp(v0.cy, v1.cy, k), w = h * VW / 1080;
       return { x: cx - w / 2, y: cy - h / 2, w: w, h: h, s: 1080 / h };
     };
 
@@ -105,7 +106,7 @@
     (B.rivers || []).forEach(function (r) { g += '<path d="' + ring(r[1], false) + '" fill="none" stroke="' + T.sea + '" stroke-width="' + r[0] + '" stroke-linecap="round" stroke-linejoin="round"/>'; });
     (B.isles || []).forEach(function (q) { var c = W(q); g += '<circle cx="' + c[0].toFixed(1) + '" cy="' + c[1].toFixed(1) + '" r="' + q[2] + '" fill="' + T.land + '" stroke="' + T.edge + '" stroke-width="2" vector-effect="non-scaling-stroke"/>'; });
     (B.areas || []).forEach(function (a) { g += '<path d="' + ring(a.poly, true) + '" fill="' + (a.color || T.park) + '" opacity="' + (a.opacity || 0.6) + '"/>'; }); // aprons, airport boundary, industrial zones
-    var svgEl = S.add('bg', el('div', '', 'position:absolute;inset:0', '<svg xmlns="' + NS + '" width="1920" height="1080" viewBox="0 0 1920 1080" style="display:block"><g class="geo">' + g + '</g><g class="bk"></g><g class="ar"></g><g class="ln"></g><g class="gl"></g><g class="sc"></g></svg>')).firstChild;
+    var svgEl = S.add('bg', el('div', '', 'position:absolute;inset:0', '<svg xmlns="' + NS + '" width="' + VW + '" height="1080" viewBox="0 0 ' + VW + ' 1080" style="display:block"><g class="geo">' + g + '</g><g class="bk"></g><g class="ar"></g><g class="ln"></g><g class="gl"></g><g class="sc"></g></svg>')).firstChild;
     var gBk = svgEl.querySelector('.bk'), gAr = svgEl.querySelector('.ar'), gLn = svgEl.querySelector('.ln'), gGl = svgEl.querySelector('.gl'), gSc = svgEl.querySelector('.sc');
     var mk = function (tag, attrs, parent) { var n = document.createElementNS(NS, tag); for (var a in attrs) n.setAttribute(a, attrs[a]); if (parent) parent.appendChild(n); return n; };
     var scaled = []; // screen-sized items: {n, x, y, show(lt)}
@@ -295,8 +296,8 @@
       }
     }
     if (p.title) {
-      var tt2 = S.add('mid', el('div', 'k', 'position:absolute;left:64px;top:52px;max-width:1200px;font-size:72px;line-height:1;padding:16px 26px 8px;background:var(--deep);color:var(--ondeep);border-radius:8px', K.rich(p.title)));
-      S.fit(tt2, 1200); S.anim(tt2, 'wipe', 0.1, 0.5);
+      var tt2 = S.add('mid', el('div', 'k', 'position:absolute;left:64px;top:52px;max-width:' + Math.min(1200, VW - 140) + 'px;font-size:72px;line-height:1;padding:16px 26px 8px;background:var(--deep);color:var(--ondeep);border-radius:8px', K.rich(p.title)));
+      S.fit(tt2, Math.min(1200, VW - 140)); S.anim(tt2, 'wipe', 0.1, 0.5);
     }
     if (p.count) {
       var cc = p.count, tc = S.at(cc.at, S.slot(0, 1, 0.35));
@@ -343,4 +344,12 @@
   }
   Engine.layout('netmap', netmap);
   Engine.layout('railmap', netmap);
+  netmap.events = function (p) { // moments the map is 'doing something' (split screen gives it focus then)
+    var out = [];
+    (p.draw || []).forEach(function (d) { if (typeof d.at === 'number') out.push([d.at - 0.3, d.at + (d.dur || 1.8) + 0.6]); });
+    ['grow', 'notes', 'areas', 'glow', 'cut'].forEach(function (k) { (p[k] || []).forEach(function (o) { if (o && typeof o.at === 'number') out.push([o.at - 0.3, o.at + 1.6]); }); });
+    [].concat(p.train || []).forEach(function (o) { if (typeof o.at === 'number') out.push([o.at - 0.3, o.at + (o.dur || 4)]); });
+    if (p.count && typeof p.count.at === 'number') out.push([p.count.at - 0.3, p.count.at + 1.6]);
+    return out;
+  };
 })();

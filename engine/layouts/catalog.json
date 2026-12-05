@@ -464,5 +464,24 @@
   "required": [],
   "min": 5,
   "doc": "Original animated network map from data (net: name -> nets/<name>.json or K/assets/data/nets). Rail/metro/freight/road/runway lines, terminal blocks, proj geo|xy|india. view: preset | 'all' | {lat,lon,span} | {x,y,span} | [from,to] + viewAt; upto: year|'all'; draw: [{seg|block, at, dur, label:false}]; train: {segs, at, dur, kind: train|steam|plane|truck, reverse}; glow; cut; years; yearText; grow: [{st|pos, at, r km}]; areas; notes: [{text, st|pos, at, dx, dy, ac}]; labels: [..]|'all'; rename; side; states (india); dark (default true); legend/year/compass: false. Guide: yt-network skill."
+ },
+ "split": {
+  "params": [
+   "map",
+   "story",
+   "side",
+   "ratio",
+   "focus",
+   "divider",
+   "tags",
+   "storyTag",
+   "storyShift"
+  ],
+  "required": [
+   "map",
+   "story"
+  ],
+  "min": 5,
+  "doc": "Split screen (v2): map: {@netmap params} on one side (default left, ratio 0.55), story: {layout: 'scene'|'ride'|'cash'|'people', ...} on the other. Story is authored in 1920 coords but only x 528-1392 is visible (put cast/labels there; no title/count on the story side: use map notes/count). The side that isn't speaking dims automatically (map gets focus while it draws/grows/notes); override with focus: [{side: 'map'|'story', at}]. storyTag: small yellow tag on the story panel."
  }
 }

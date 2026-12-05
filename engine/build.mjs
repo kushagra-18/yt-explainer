@@ -251,8 +251,9 @@ JSON.stringify(timeline.map((s) => s.p)).replace(/"icon":"([a-z0-9-]+)"/g, (_, n
 for (const n of ['play-circle', 'bell-ringing', 'arrow-right', 'user', 'storefront', 'currency-inr', 'chart-line-up', 'trophy', 'warning', 'check-circle', 'x-circle', 'lightning']) iconSet[n] = ICONS[n];
 // network maps (@netmap / @railmap): <video>/nets/<name>.json, else K/assets/data/nets/<name>.json
 const NETS = {};
-for (const s of timeline.filter((s) => s.layout === 'netmap' || s.layout === 'railmap')) {
-  const name = s.p.net || 'mumbai';
+const netParams = (s) => (s.layout === 'split' ? s.p.map || {} : s.p);
+for (const s of timeline.filter((s) => s.layout === 'netmap' || s.layout === 'railmap' || s.layout === 'split')) {
+  const name = netParams(s).net || 'mumbai';
   if (!(name in NETS)) {
     const f = [path.join(ROOT, 'nets', name + '.json'), path.join(K, 'assets/data/nets', name + '.json')].find((x) => fs.existsSync(x));
     if (!f) { err(`scene @${s.layout} (line ${s.srcLine}): net "${name}" not found (nets/${name}.json or K/assets/data/nets/). Make one: yt net new ${name}`); NETS[name] = null; continue; }
@@ -261,7 +262,7 @@ for (const s of timeline.filter((s) => s.layout === 'netmap' || s.layout === 'ra
   const N = NETS[name]; if (!N) continue;
   const segs = N.segs || {}, blocks = N.blocks || {}, st = N.st || {}, views = N.views || {};
   for (const [id, sg] of Object.entries(segs)) for (const v of sg.via || []) { if (!(v in st)) err(`net ${name}: seg ${id} uses unknown station "${v}"`); else if (!Array.isArray(st[v])) err(`net ${name}: station "${v}" has no coordinates: yt net coords ${name} (or type [lat, lon, side])`); }
-  const p = s.p, bad = (what, id, known) => err(`scene @${s.layout} (line ${s.srcLine}): unknown ${what} "${id}". Known: ${Object.keys(known).join(', ')}`);
+  const p = netParams(s), bad = (what, id, known) => err(`scene @${s.layout} (line ${s.srcLine}): unknown ${what} "${id}". Known: ${Object.keys(known).join(', ')}`);
   for (const d of p.draw || []) { const id = typeof d === 'string' ? d : d.seg || d.block; if (!segs[id] && !blocks[id]) bad('seg/block', id, { ...segs, ...blocks }); }
   for (const id of p.show || []) if (!segs[id] && !blocks[id]) bad('seg/block', id, { ...segs, ...blocks });
   for (const o of [...(p.cut || []), ...(p.glow || [])]) { const id = typeof o === 'string' ? o : o.seg; if (!segs[id]) bad('seg', id, segs); }
@@ -303,14 +304,14 @@ const storyT = story.reduce((a, s) => a + s.dur, 0) || 1;
 const dataT = story.filter((s) => DATA.has(s.layout)).reduce((a, s) => a + s.dur, 0);
 if (dataT / storyT > BUDGET + 1e-9) warn(`charts/number cards are ${Math.round(dataT / storyT * 100)}% of screen time (budget for ${GENRE}: ${Math.round(BUDGET * 100)}%). Keep only the numbers that ARE the point; show the rest with @scene / @ride / @cash / @photo.`);
 for (let i = 1; i < story.length; i++) if (DATA.has(story[i].layout) && DATA.has(story[i - 1].layout)) err(`two data scenes in a row (lines ${story[i - 1].srcLine}, ${story[i].srcLine}): put a story scene between them or merge them`);
-for (let i = 1; i < story.length; i++) if (story[i].layout === story[i - 1].layout && !['scene', 'people', 'railmap', 'netmap'].includes(story[i].layout)) warn(`same layout twice in a row: @${story[i].layout} (lines ${story[i - 1].srcLine}, ${story[i].srcLine})`);
+for (let i = 1; i < story.length; i++) if (story[i].layout === story[i - 1].layout && !['scene', 'people', 'railmap', 'netmap', 'split'].includes(story[i].layout)) warn(`same layout twice in a row: @${story[i].layout} (lines ${story[i - 1].srcLine}, ${story[i].srcLine})`);
 // plain text cards (user decision, Nov 2026: a bare blue slide with 2 lines for 5 s breaks concentration).
 // Punch lines go on a live @scene (title + cast reacting); @statement only as a rare, short (<= 5 s) interrupt.
 const STMT_MAX = { explainer: 3, whatif: 1, horror: 1 }[GENRE] ?? 2;
 const stmts = story.filter((s) => s.layout === 'statement');
 if (stmts.length > STMT_MAX) warn(`${stmts.length} plain @statement cards (max ${STMT_MAX} for ${GENRE}): lines ${stmts.map((s) => s.srcLine).join(', ')} — put the line on a @scene as title: "..." with the cast acting it out`);
 for (const s of stmts) if (s.dur > 5.5) warn(`@statement on line ${s.srcLine} holds ${s.dur.toFixed(1)} s on a bare card (max ~5 s): move the line onto a @scene`);
-const sceneShare = story.filter((s) => ['scene', 'people', 'ride', 'cash', 'railmap', 'netmap'].includes(s.layout)).reduce((a, s) => a + s.dur, 0) / storyT;
+const sceneShare = story.filter((s) => ['scene', 'people', 'ride', 'cash', 'railmap', 'netmap', 'split'].includes(s.layout)).reduce((a, s) => a + s.dur, 0) / storyT;
 const long = timeline.filter((s) => !s.auto && s.dur > 16);
 if (long.length) warn(`${long.length} scene(s) longer than 16 s (pattern interrupt every ~8-15 s): lines ${long.map((s) => s.srcLine).join(', ')} — split the paragraph or add another @layout`);
 
@@ -352,7 +353,7 @@ ${fs.readFileSync(path.join(ENGINE, 'runtime', 'style.css'), 'utf8')}
 window.YT = ${JSON.stringify(data)};
 window.YT_ICONS = ${JSON.stringify(iconSet)};
 window.YT_MAP = ${MAP};
-window.YT_NETS = ${JSON.stringify(Object.fromEntries(Object.entries(NETS).filter(([k]) => sel.some((x) => (x.layout === 'netmap' || x.layout === 'railmap') && (x.p.net || 'mumbai') === k))))};
+window.YT_NETS = ${JSON.stringify(Object.fromEntries(Object.entries(NETS).filter(([k]) => sel.some((x) => (x.layout === 'netmap' || x.layout === 'railmap' || x.layout === 'split') && (((x.layout === 'split' ? x.p.map : x.p) || {}).net || 'mumbai') === k))))};
 ${RT}
 ${LAY}
 (function () {

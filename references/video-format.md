@@ -167,6 +167,9 @@ at, dx, dy, ac}]`, `labels: [...] | "all"`, `rename`, `side`, `states` (india pr
 @netmap {net: "mumbai", view: ["island", "kalyan"], upto: 1853, draw: [{seg: "c1854", at: "1854"}], train: {segs: ["c1854"], at: "1854", kind: "steam"}, labels: ["CSMT", "Thane"]}
 ```
 
+**split** — map + story side by side (yt-network v2): `map: {@netmap params}`, `story: {layout: "scene"|"ride"|"cash", ...}`,
+`side: "left"`, `ratio: 0.55`, `focus: [{side: "map"|"story", at}]` (the other side dims), `storyTag`. Story visible x 528-1392.
+
 **timeline** — `items: [{year, text, icon, img, at, hi: true}]`; > 4 items pans along; `highlight`.
 ```
 @timeline {title: "Zerodha ka safar", items: [{year: "2010", text: "Bengaluru mein shuruaat", icon: "rocket-launch", at: "das"}, {year: "2019", text: "India ka number 1 broker", icon: "trophy", hi: true, at: "2019"}]}

@@ -56,3 +56,13 @@ year chips. Photo on the right half (front of the vehicle), dark map fading in o
 - The year ticker shows the year being narrated; pills appear at the right terminal.
 - Camera ends with everything narrated in frame (no label cut at the top/bottom edge).
 - Dark map only; no light map scenes mixed in.
+
+## v2: split screen (`@split`) — map stays on screen while the story plays (trial, Dec 2026)
+Use for "why it grew" beats (crisis, migration, policy, money). Keep full-screen @netmap for line openings
+(the hero moment) and full-screen @scene for the hook, emotional peaks and the outro.
+```
+@split {storyTag: "1896-1898", focus: [{side: "story", at: 0}, {side: "map", at: "north"}], map: {view: ["island", "west"], viewAt: ["north", "march"], upto: 1873, yearText: "1898", count: {value: "45,000", label: "log, March 1898", at: "march"}}, story: {set: "village", cast: [{id: "a", preset: "employee", x: 620, prop: "box"}], do: [{who: "a", at: "nikle", move: 1300}]}}
+```
+- Story panel shows scene x 528-1392 only: put cast and labels there; no title/count on the story side.
+- One side lit at a time (the other dims). Auto: map lit while it draws/grows/notes. Prefer explicit `focus`.
+- Map side: legend/compass off by default; year badge and counter sit inside the map panel.

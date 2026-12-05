@@ -348,5 +348,5 @@
     }
   }
 
-  G.Engine = { init: init, render: render, layout: function (name, fn) { LAYOUT[name] = fn; }, Kit: Kit, E: E };
+  G.Engine = { init: init, render: render, layout: function (name, fn) { LAYOUT[name] = fn; }, get: function (name) { return LAYOUT[name]; }, Kit: Kit, E: E };
 })(typeof window !== 'undefined' ? window : globalThis);
