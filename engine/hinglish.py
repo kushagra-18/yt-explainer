@@ -28,7 +28,7 @@ HI = {
     # Mumbai local fixes (user, Dec 2026): these came out wrong from transliteration
     "baj": "बज", "bajkar": "बजकर", "baje": "बजे", "topon": "तोपों", "top": "तोप", "badh": "बढ़", "badhe": "बढ़े", "badhti": "बढ़ती", "badhte": "बढ़ते",
     "lakeer": "लकीर", "lakeeren": "लकीरें", "phaila": "फैला", "phaile": "फैले", "log": "लोग", "logon": "लोगों", "hisson": "हिस्सों", "hissa": "हिस्सा", "hisse": "हिस्से",
-    "kehlayi": "कहलाई", "kehlaya": "कहलाया", "kehlate": "कहलाते", "bhaap": "भाप", "band": "बंद", "basta": "बसता", "basti": "बसती", "baste": "बसते",
+    "kehlayi": "कहलाई", "kehlaya": "कहलाया", "kehlate": "कहलाते", "bhaap": "भाप", "roz": "रोज़", "rozana": "रोज़ाना", "band": "बंद", "basta": "बसता", "basti": "बसती", "baste": "बसते",
     "basa": "बसा", "basi": "बसी", "bhaage": "भागे", "bhaaga": "भागा", "bhaagi": "भागी", "hon": "हों",
     "naksha": "नक़्शा", "nakshe": "नक़्शे", "bante": "बनते", "banta": "बनता", "banti": "बनती", "samundar": "समुंदर", "jaate": "जाते", "aate": "आते",
     "hai": "है", "hain": "हैं", "tha": "था", "thi": "थी", "the": "थे", "thin": "थीं", "ho": "हो", "hoga": "होगा", "hogi": "होगी", "honge": "होंगे",
@@ -164,6 +164,17 @@ def EN_NUM(n):
     if n < 100:
         return tens[n // 10] + ("" if n % 10 == 0 else " " + ones[n % 10])
     return str(n)
+
+
+# documentary / news vocabulary (Gaza video, Dec 2026); hand-checked
+HI.update({
+    "ilaake": "इलाके", "ilaakon": "इलाकों", "patti": "पट्टी", "kul": "कुल", "uttar": "उत्तर", "isi": "इसी", "raksha": "रक्षा",
+    "hat": "हट", "mutabiq": "मुताबिक", "mutaabiq": "मुताबिक", "ghusi": "घुसी", "ghusa": "घुसा", "nikaala": "निकाला", "nikala": "निकाला",
+    "banaana": "बनाना", "hati": "हटी", "hafton": "हफ़्तों", "maute": "मौतें", "mauten": "मौतें", "thoons": "ठूँस", "kara": "करा",
+    "samet": "समेत", "uksaaya": "उकसाया", "bhejiye": "भेजिए", "fanse": "फँसे", "phanse": "फँसे", "beghar": "बेघर", "samtal": "समतल",
+    "naakebandi": "नाकेबंदी", "aguvaai": "अगुवाई", "bandhak": "बंधक", "laapata": "लापता", "malbe": "मलबे", "panaah": "पनाह",
+    "maara": "मारा", "adalatein": "अदालतें", "adalat": "अदालत", "hathiyaar": "हथियार", "khiskaaye": "खिसकाए", "aabadi": "आबादी", "jaanch": "जाँच", "thukrata": "ठुकराता", "aankdon": "आँकड़ों",
+})
 
 
 # short English words Hinglish writers use as-is (too short for the English frequency list)

@@ -30,6 +30,11 @@
         ? { top: '#020305', bot: '#121C24', fog: '#18262B', amb: '#04070A', ambK: 0.8, sat: 0.32, haze: 0.66, win: '#E8B865', lit: 0.12, moon: '#DCE6E6' }
         : { top: '#03060E', bot: '#17223B', fog: '#1B2740', amb: '#070C18', ambK: 0.74, sat: 0.5, haze: 0.62, win: '#FFC066', lit: 0.28, moon: '#F2EEDC' },
     };
+    if (genre === 'docu') { // documentary (Dec 2026): desaturated, smoky, few lit windows
+      T.night = { top: '#05060A', bot: '#1A1D24', fog: '#23262D', amb: '#06070A', ambK: 0.7, sat: 0.32, haze: 0.62, win: '#F2B35E', lit: 0.06, moon: '#D8D6CE' };
+      T.dusk = { top: '#17151C', bot: '#7A4F3A', fog: '#5A443C', amb: '#1B1720', ambK: 0.36, sat: 0.5, haze: 0.6, win: '#FFB45C', lit: 0.08, sun: '#E8A06A' };
+      T.day = { top: '#8E9296', bot: '#CFC6B6', fog: '#BDB5A8', amb: '#000000', ambK: 0, sat: 0.55, haze: 0.55, win: '#B7C2C8', lit: 0 };
+    }
     var L = T[time] || T.day;
     L.time = time in T ? time : 'day'; L.genre = genre;
     return L;
@@ -223,6 +228,75 @@
     return s;
   }
 
+
+  // ───────── war damage (docu sets, Dec 2026) ─────────
+  function poly(pts, fill, extra) { return '<path d="M' + pts.map(function (q) { return f1(q[0]) + ' ' + f1(q[1]); }).join(' L') + 'Z" fill="' + fill + '"' + (extra || '') + '/>'; }
+  var CONC = ['#B9B0A2', '#A9A196', '#C2B8A8', '#9E978C', '#B3A893'];
+  // a bombed concrete apartment block: jagged broken top, blown-out windows, holes, exposed slabs, rebar, hanging slab
+  function ruin(D, x, y, w, h, d, i) {
+    var base = CONC[Math.floor(D.r(i * 7 + 1) * CONC.length)], body = D.c(base, d), dark = D.c(shade(base, 0.72), d), hole = D.c('#1A1918', d), s = '';
+    var top = [], n = Math.max(3, Math.round(w / 38));
+    for (var k = 0; k <= n; k++) { var xx = x + w * k / n, hh = h * (0.5 + D.r(i * 31 + k) * 0.5); if (k === 0 || k === n) hh = h * (0.55 + D.r(i + k * 3) * 0.4); top.push([xx, y - hh]); }
+    var outline = [[x, y]].concat(top).concat([[x + w, y]]);
+    var id = 'rc' + i + '_' + Math.round(x);
+    s += '<clipPath id="' + id + '">' + poly(outline, '#000') + '</clipPath>';
+    s += poly(outline, body);
+    var g = '', floors = Math.floor(h / 72);
+    for (var f = 0; f < floors; f++) {
+      var fy = y - 30 - f * 72;
+      g += rect(x - 2, fy - 4, w + 4, 7, dark);
+      for (var c = 0; c < Math.floor((w - 20) / 46); c++) { var wx = x + 14 + c * 46; if (D.r(i * 13 + f * 5 + c) < 0.85) g += rect(wx, fy - 52, 26, 34, hole); }
+    }
+    for (var hcount = 0; hcount < 2 + Math.floor(D.r(i + 5) * 3); hcount++) { // blast holes
+      var hx = x + D.r(i * 3 + hcount) * w, hy = y - h * (0.2 + D.r(i * 5 + hcount) * 0.6), hr = 26 + D.r(i + hcount * 9) * 50, hp = [];
+      for (var a = 0; a < 9; a++) { var ang = a / 9 * Math.PI * 2, rr = hr * (0.6 + D.r(i * 17 + hcount * 3 + a) * 0.6); hp.push([hx + Math.cos(ang) * rr, hy + Math.sin(ang) * rr * 0.8]); }
+      g += poly(hp, hole) + '<circle cx="' + f1(hx) + '" cy="' + f1(hy) + '" r="' + f1(hr * 1.7) + '" fill="#000" opacity=".18"/>';
+    }
+    g += rect(x + w - 12, y - h, 12, h, dark, ' opacity=".7"');
+    s += '<g clip-path="url(#' + id + ')">' + g + '</g>';
+    for (var rb = 0; rb < top.length; rb++) if (D.r(i * 41 + rb) < 0.55) { var q = top[rb]; s += line(q[0], q[1], q[0] + (D.r(rb + i) - 0.5) * 30, q[1] - 18 - D.r(rb * 3 + i) * 26, D.c('#3A2E28', d), 2.4); }
+    if (D.r(i + 77) < 0.6) { // hanging slab off one broken edge
+      var hs = top[Math.floor(D.r(i + 2) * (top.length - 1))], ang2 = D.r(i + 4) < 0.5 ? -24 : 22;
+      s += '<g transform="translate(' + f1(hs[0]) + ' ' + f1(hs[1] + 10) + ') rotate(' + ang2 + ')">' + rect(-6, 0, 90, 12, dark) + line(0, 6, -8, 30, D.c('#3A2E28', d), 2) + '</g>';
+    }
+    return s;
+  }
+  // pancaked building: slabs stacked at angles
+  function pancake(D, x, y, w, d, i) {
+    var s = '', base = CONC[(i + 2) % CONC.length];
+    for (var k = 0; k < 5; k++) { var yy = y - 14 - k * 22, a = (D.r(i * 7 + k) - 0.5) * 9, ww = w * (1 - k * 0.08); s += '<g transform="translate(' + f1(x + w / 2) + ' ' + f1(yy) + ') rotate(' + a.toFixed(1) + ')">' + rect(-ww / 2, -9, ww, 18, D.c(k % 2 ? base : shade(base, 0.82), d)) + rect(-ww / 2 + 8, 9, ww - 16, 6, D.c('#1E1D1C', d)) + '</g>'; }
+    return s;
+  }
+  function rubble(D, x, y, w, h, d, seed) {
+    var s = '', pts = [[x, y]];
+    for (var k = 0; k <= 10; k++) { var u = k / 10; pts.push([x + w * u, y - h * Math.sin(u * Math.PI) * (0.75 + D.r(seed + k) * 0.35)]); }
+    pts.push([x + w, y]); s += poly(pts, D.c('#8C8377', d));
+    for (var c = 0; c < Math.round(w / 22); c++) {
+      var cx = x + D.r(seed * 3 + c) * w, u2 = (cx - x) / w, cy = y - h * Math.sin(u2 * Math.PI) * D.r(seed + c * 7) * 0.9, sz = 8 + D.r(seed + c) * 20, a3 = D.r(seed * 5 + c) * 3;
+      var cp = [[cx - sz, cy], [cx - sz * 0.4, cy - sz * (0.5 + a3 * 0.2)], [cx + sz * 0.7, cy - sz * 0.6], [cx + sz, cy + 2]];
+      s += poly(cp, D.c(CONC[c % CONC.length], d + 0.02 * (c % 3)));
+      if (D.r(seed + c * 11) < 0.15) s += line(cx, cy - sz * 0.4, cx + (D.r(c) - 0.5) * 40, cy - sz - 20, D.c('#3A2E28', d), 2);
+    }
+    return s;
+  }
+  function smoke(D, x, y, h, d, seed) {
+    var s = '', col = D.night ? '#3A3C42' : '#8E8A86';
+    for (var k = 0; k < 9; k++) { var u = k / 8, r = 30 + u * 110; s += circ(x + Math.sin(u * 3 + seed) * 40 * u + u * 60, y - u * h, r, col, ' opacity="' + (0.34 - u * 0.24).toFixed(2) + '"'); }
+    return '<g class="dyn-sway" data-x="' + x + '" data-y="' + y + '" data-a=".25">' + s + '</g>';
+  }
+  // ridge tent made of tarps (white / blue UNHCR-style / patched)
+  var TARP = ['#E6E2D8', '#C9D2D8', '#5E86A6', '#D8D0BE', '#A3ACB3', '#E6E2D8'];
+  function tent(D, x, y, w, h, d, i) {
+    var col = TARP[Math.floor(D.r(i * 3 + 7) * TARP.length)], side = D.c(shade(col, 0.82), d), front = D.c(col, d), dk = D.c('#2A2622', d), s = '';
+    var depth = w * 0.42;
+    s += poly([[x + w / 2, y - h], [x + w / 2 + depth, y - h - depth * 0.12], [x + w + depth, y - depth * 0.12], [x + w, y]], side);
+    s += poly([[x, y], [x + w / 2, y - h], [x + w, y]], front);
+    s += poly([[x + w * 0.36, y], [x + w / 2, y - h * 0.58], [x + w * 0.64, y]], D.lit(i, 0.25) ? D.L.win : dk);
+    if (D.r(i + 11) < 0.45) s += rect(x + w * (0.12 + D.r(i) * 0.5), y - h * (0.35 + D.r(i + 2) * 0.2), w * 0.2, h * 0.18, D.c(['#7A8C6A', '#9A5A4A', '#C9B07A'][i % 3], d), ' opacity=".85"');
+    s += line(x + w / 2, y - h, x + w / 2 - w * 0.75, y + 2, dk, 1.4, ' opacity=".55"') + line(x + w + depth * 0.5, y - h * 0.5, x + w + depth * 1.3, y + 2, dk, 1.4, ' opacity=".5"');
+    return s;
+  }
+
   // ───────── sets ─────────
   // each returns {floor, layers: [{d, svg}], light: svg (screen-blended glow layer), fg: svg (dark foreground framing)}
   var SETS = {};
@@ -237,6 +311,45 @@
     near += wires(D, poles, floor + 10, 520, 1);
     var ground = rect(0, floor - 40, WW, 50, D.c('#B9AE9C', 1)) + road(D, floor + 10, 170, 1);
     return { floor: floor + 6, layers: [{ d: 0, svg: sky(D) }, { d: 0.2, svg: far }, { d: 0.6, svg: mid }, { d: 1, svg: ground + near }], light: glow };
+  };
+
+
+  // a bombed Gaza street: damaged blocks, pancaked floors, rubble mounds, smoke, bent poles (docu, Dec 2026)
+  SETS.ruins = function (D, o) {
+    var floor = 900, far = '', mid = '', near = '', fg = '';
+    for (var i = 0; i < 18; i++) far += ruin(D, i * 140 - 20 + D.r(i) * 40, 780, 100 + D.r(i + 3) * 60, 160 + D.r(i + 9) * 220, 0.22, i + 100);
+    if (o.smoke !== false) { far += smoke(D, 700, 640, 520, 0.3, 1) + smoke(D, 1900, 620, 460, 0.3, 2); }
+    var x = -60, k = 0;
+    while (x < WW) {
+      var w = 200 + D.r(k + 40) * 160;
+      if (k % 4 === 2) mid += pancake(D, x, floor - 30, w, 0.7, k) + rubble(D, x - 20, floor - 30, w + 40, 70, 0.72, k * 9);
+      else mid += ruin(D, x, floor - 30, w, 300 + D.r(k + 70) * 260, 0.7, k);
+      x += w + 30 + D.r(k + 5) * 60; k++;
+    }
+    var ground = rect(0, floor - 40, WW, H - floor + 40, D.c('#7E766B', 1)) + road(D, floor + 20, 150, 1, { dirt: true });
+    for (var r = 0; r < 6; r++) near += rubble(D, r * 430 - 80 + D.r(r) * 120, floor + 10 + D.r(r + 3) * 30, 240 + D.r(r + 1) * 160, 60 + D.r(r + 2) * 50, 0.95, r * 13 + 5);
+    near += rect(1240, floor - 330, 12, 340, D.c('#4A4744', 1), ' transform="rotate(14 1246 ' + (floor + 10) + ')"');
+    near += '<path d="M1300 ' + (floor - 300) + ' Q1500 ' + (floor - 120) + ' 1720 ' + (floor - 10) + '" stroke="' + D.c('#1E1C1A', 1) + '" stroke-width="2" fill="none"/>';
+    fg += rubble(D, -100, H + 30, 700, 120, 1.2, 77) + rubble(D, 1700, H + 30, 800, 140, 1.2, 91);
+    return { floor: floor + 30, layers: [{ d: 0, svg: sky(D, { moonX: 420 }) }, { d: 0.15, svg: far }, { d: 0.55, svg: mid }, { d: 1, svg: ground + near }, { d: 1.25, svg: fg }] };
+  };
+
+  // displacement tent camp on sand by the sea (Al-Mawasi type) (docu, Dec 2026)
+  SETS.camp = function (D, o) {
+    var floor = 900, far = '', mid = '', near = '', glow = '';
+    far += rect(0, 600, WW, 90, D.c('#2E4656', 0.1)) + rect(0, 600, WW, 3, D.c('#8FA6B2', 0.12), ' opacity=".5"');
+    far += hills(D, 700, 14, 0.4, '#B8A88A', 0.2);
+    for (var a = 0; a < 40; a++) far += tent(D, a * 62 - 30 + D.r(a) * 20, 700 + D.r(a + 4) * 10, 50, 30, 0.28, a + 300);
+    mid += rect(0, 720, WW, 200, D.c('#C2B192', 0.5));
+    for (var b = 0; b < 22; b++) mid += tent(D, b * 112 - 40 + D.r(b) * 30, 790 + D.r(b + 2) * 14, 90, 56, 0.55, b + 200);
+    near += rect(0, floor - 80, WW, H - floor + 80, D.c('#CDBB98', 1));
+    for (var c = 0; c < 6; c++) near += tent(D, c * 420 - 60 + D.r(c) * 80, floor - 60 + D.r(c + 1) * 20, 240, 150, 0.95, c + 50);
+    near += line(560, floor - 180, 980, floor - 170, D.c('#2A2622', 1), 2);
+    for (var l = 0; l < 6; l++) near += rect(590 + l * 62, floor - 176 + l * 1.5, 34, 44 + D.r(l) * 20, D.c(['#9A5A4A', '#6E8FA8', '#D9D2C2', '#7A8C6A', '#C9B07A', '#5A6B7A'][l], 1));
+    for (var j = 0; j < 4; j++) near += rect(1520 + j * 46, floor - 66, 36, 50, D.c('#D9B24A', 1), ' rx="5"') + rect(1530 + j * 46, floor - 74, 12, 10, D.c('#8E6E22', 1));
+    near += circ(1880, floor - 40, 34, D.c('#3A3330', 1)) + rect(1850, floor - 90, 60, 50, D.c('#55504A', 1), ' rx="8"');
+    if (D.night || D.dusk) { near += circ(1880, floor - 26, 14, '#FFB25C', ' class="dyn-flick" data-s="7"'); glow += '<circle cx="1880" cy="' + (floor - 40) + '" r="200" fill="url(#glowR)" class="dyn-flick" data-s="7"/>'; }
+    return { floor: floor + 20, horizon: 700, layers: [{ d: 0, svg: sky(D, { moonX: 1500 }) }, { d: 0.12, svg: far }, { d: 0.5, svg: mid }, { d: 1, svg: near }], light: glow };
   };
 
   SETS.city = function (D, o) {
@@ -568,7 +681,7 @@
     var fn = SETS[name] || SETS.plain;
     var r = fn(D, o.opts || {});
     r.ww = WW; r.L = L; r.name = name;
-    r.horizon = r.horizon || {street: 780, city: 860, highway: 800, village: 820, haveli: 860, forest: 820, room: 830, corridor: 650, station: 860, office: 820, store: 830, plain: 900, black: 900}[name] || 760;
+    r.horizon = r.horizon || {street: 780, city: 860, highway: 800, village: 820, haveli: 860, forest: 820, room: 830, corridor: 650, station: 860, office: 820, store: 830, plain: 900, black: 900, ruins: 800, camp: 720}[name] || 760;
     r.lightDefs = lightDefs(r.lightColor || (D.night ? '#FFD58A' : '#FFE7B0'));
     // every gradient/clip id is made unique: a url(#id) that resolves into a hidden scene paints nothing
     var u = 's' + (++UID);

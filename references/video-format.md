@@ -162,7 +162,9 @@ Unknown word → `yt plan` prints the scene's spoken words. Without `at`, items 
 at, dur, label: false}]`, `train: {segs, at, dur, kind: train|steam|plane|truck, reverse}`, `glow`, `cut`, `years: [{y, at}]`,
 `yearText`, `grow: [{st | pos, at, r (km)}]`, `areas: [{text, st | pos | lat/lon, at, size, color}]`, `notes: [{text, st | pos,
 at, dx, dy, ac}]`, `labels: [...] | "all"`, `rename`, `side`, `states` (india proj), `count`, `title`, `dark` (default true),
-`legend/year/compass: false`. Several in a row are fine. `yt plan` checks every seg/station/view name.
+`legend/year/compass: false`, `pins: [{st | pos, text, mark: dot|x|ring, at, side}]` (places off any line; x = emptied town),
+`arrows: [{from, to (st | pos), at, dur, bend, color, width, label}]` (animated movement). Blocks take `opacity, edge, edgeW, dash, hatch (km), pop: "fade"`;
+net `theme: {...}` overrides the dark colours; `base.borders` draws dashed national borders. Several in a row are fine. `yt plan` checks every seg/station/view name.
 ```
 @netmap {net: "mumbai", view: ["island", "kalyan"], upto: 1853, draw: [{seg: "c1854", at: "1854"}], train: {segs: ["c1854"], at: "1854", kind: "steam"}, labels: ["CSMT", "Thane"]}
 ```
@@ -214,7 +216,8 @@ moves through the layers (parallax). A cast of code-drawn characters acts on top
   village (huts, peepal tree, charpai, hand pump) · haveli (old mansion, arched windows, gate, dead tree) ·
   forest (layered trunks, path) · corridor (one-point hospital/hostel corridor, tube lights, doors) ·
   room (bed, window, fan, cupboard, door ajar) · station (platform, roof, board, bench, track) ·
-  office · store (shelves, counter, signboard) · plain · black.
+  office · store (shelves, counter, signboard) · ruins (bombed concrete blocks, pancaked floors, rubble, smoke; `opts: {smoke: false}`) ·
+  camp (tarp tent camp on sand by the sea, washing line, jerrycans, cooking fire) · plain · black.
 - `time`: day | dusk | night (genre default: explainer day, whatif dusk, horror night). Night = dark,
   desaturated, windows/lamps glow; characters are lit to match automatically.
 - `sign: "Bhangarh"` text on the set's board (station, store, dhaba) · `opts: {glowWindow: 9}` (haveli: which
@@ -223,6 +226,7 @@ moves through the layers (parallax). A cast of code-drawn characters acts on top
   `focus: 1300` = push in toward that screen x.
 - `cast: [{id, preset, x (0-1920), depth (0 front … 1 far back), pose, face, flip, prop, tone, enter, at, scale, tag, look}]`
   - presets: founder founder-f customer customer-m rider investor employee employee-f shopkeeper student ceo ceo-f
+    docu: gaza-f (hijab) gaza-m gaza-old gaza-kid (any cast item takes `hijab: "#colour"`)
     oldman auntie farmer · story: watchman trucker nurse doctor baba dadi kid kid-f · horror: ghost-f (white saree,
     hair over the face, floats, glows) shadow (black figure, red eyes).
   - poses: idle talk present point pointup think celebrate shrug phone worried facepalm wave cross hold sad
@@ -274,3 +278,12 @@ red counter) | `flow` (notes fly `from: {label, icon}` → `to: {label, icon}`, 
 ## Auto scenes (don't write them)
 title sting (after the hook) · chapter cards (`# Heading`) · subscribe nudge (~40 %, after a payoff) ·
 20 s end screen (`next:` teaser + 2 video slots + subscribe circle).
+
+## Vertical reels / Shorts (`format: short`)
+Front matter `format: short` → 1080x1920, no title/chapter cards, no end screen, no subscribe nudge, hard cuts
+between scenes, burned-in word-timed captions (`captions: false` to drop; `capY` moves them, default 1430) and an
+optional persistent `header: "Mumbai Local · 1853 → 2024"`. Only `@netmap/@railmap` are laid out for vertical.
+A view's `span` fits a centre box (≈1060 px tall, width ≈ span) clear of the header/year above and captions below;
+legend is off unless `legend: true`; compass off. Make each scene start where the last one ended (same view, same
+`upto`) so the hard cut reads as one continuous map. Aim 55-70 s; end on the full map so the loop is seamless.
+Example: ~/yt-explainers/videos/mumbai-local-reel/video.md.

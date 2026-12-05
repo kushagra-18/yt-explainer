@@ -394,6 +394,7 @@
  "railmap": {
   "params": [
    "areas",
+   "arrows",
    "blockLabels",
    "compass",
    "count",
@@ -407,10 +408,13 @@
    "legend",
    "net",
    "notes",
+   "pins",
+   "pinsAt",
    "pos",
    "rename",
    "show",
    "side",
+   "src",
    "states",
    "theme",
    "title",
@@ -426,11 +430,12 @@
   ],
   "required": [],
   "min": 5,
-  "doc": "Original animated network map from data (net: name -> nets/<name>.json or K/assets/data/nets). Rail/metro/freight/road/runway lines, terminal blocks, proj geo|xy|india. view: preset | 'all' | {lat,lon,span} | {x,y,span} | [from,to] + viewAt; upto: year|'all'; draw: [{seg|block, at, dur, label:false}]; train: {segs, at, dur, kind: train|steam|plane|truck, reverse}; glow; cut; years; yearText; grow: [{st|pos, at, r km}]; areas; notes: [{text, st|pos, at, dx, dy, ac}]; labels: [..]|'all'; rename; side; states (india); dark (default true); legend/year/compass: false. Guide: yt-network skill."
+  "doc": "Original animated network map from data (net: name -> nets/<name>.json or K/assets/data/nets). Rail/metro/freight/road/runway lines, terminal blocks, proj geo|xy|india. view: preset | 'all' | {lat,lon,span} | {x,y,span} | [from,to] + viewAt; upto: year|'all'; draw: [{seg|block, at, dur, label:false}]; train: {segs, at, dur, kind: train|steam|plane|truck, reverse}; glow; cut; years; yearText; grow: [{st|pos, at, r km}]; areas; notes: [{text, st|pos, at, dx, dy, ac}]; labels: [..]|'all'; rename; side; states (india); dark (default true); legend/year/compass: false. Guide: yt-network skill. pins: [{st|pos, text, mark: dot|x|ring, at, side, color}] places off any segment (x = emptied town). arrows: [{from, to (st|pos), at, dur, bend, color, width, label}] animated movement flows. Blocks accept opacity, edge, edgeW, dash, hatch (km), pop: 'fade'. Net 'theme' overrides dark colours; base.borders draws dashed borders."
  },
  "netmap": {
   "params": [
    "areas",
+   "arrows",
    "blockLabels",
    "compass",
    "count",
@@ -444,10 +449,13 @@
    "legend",
    "net",
    "notes",
+   "pins",
+   "pinsAt",
    "pos",
    "rename",
    "show",
    "side",
+   "src",
    "states",
    "theme",
    "title",
@@ -463,7 +471,7 @@
   ],
   "required": [],
   "min": 5,
-  "doc": "Original animated network map from data (net: name -> nets/<name>.json or K/assets/data/nets). Rail/metro/freight/road/runway lines, terminal blocks, proj geo|xy|india. view: preset | 'all' | {lat,lon,span} | {x,y,span} | [from,to] + viewAt; upto: year|'all'; draw: [{seg|block, at, dur, label:false}]; train: {segs, at, dur, kind: train|steam|plane|truck, reverse}; glow; cut; years; yearText; grow: [{st|pos, at, r km}]; areas; notes: [{text, st|pos, at, dx, dy, ac}]; labels: [..]|'all'; rename; side; states (india); dark (default true); legend/year/compass: false. Guide: yt-network skill."
+  "doc": "Original animated network map from data (net: name -> nets/<name>.json or K/assets/data/nets). Rail/metro/freight/road/runway lines, terminal blocks, proj geo|xy|india. view: preset | 'all' | {lat,lon,span} | {x,y,span} | [from,to] + viewAt; upto: year|'all'; draw: [{seg|block, at, dur, label:false}]; train: {segs, at, dur, kind: train|steam|plane|truck, reverse}; glow; cut; years; yearText; grow: [{st|pos, at, r km}]; areas; notes: [{text, st|pos, at, dx, dy, ac}]; labels: [..]|'all'; rename; side; states (india); dark (default true); legend/year/compass: false. Guide: yt-network skill. pins: [{st|pos, text, mark: dot|x|ring, at, side, color}] places off any segment (x = emptied town). arrows: [{from, to (st|pos), at, dur, bend, color, width, label}] animated movement flows. Blocks accept opacity, edge, edgeW, dash, hatch (km), pop: 'fade'. Net 'theme' overrides dark colours; base.borders draws dashed borders."
  },
  "split": {
   "params": [

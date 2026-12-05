@@ -78,6 +78,9 @@ const GENRE = meta.genre || 'explainer';
 if (!BRAND.genres[GENRE]) { console.error(`genre "${GENRE}" unknown. Genres: ${Object.keys(BRAND.genres).join(', ')}`); process.exit(1); }
 const THEME = { ...BRAND.genres[GENRE], ...(meta.nudge ? { nudge: meta.nudge } : {}) };
 const P = Object.assign({}, BRAND.palette, THEME.palette, meta.accent ? { accent: meta.accent } : {});
+// format: short -> vertical 1080x1920 reel / Short: no title/chapter cards, no end screen, burned-in captions
+const SHORT = meta.format === 'short';
+const VW = SHORT ? 1080 : BRAND.video.width, VH = SHORT ? 1920 : BRAND.video.height;
 
 const scenes = []; const chapters = [];
 let chapter = null, pending = null, lineNo = 0;
@@ -148,19 +151,27 @@ for (const sc of scenes) for (const L of sc.lines) {
 }
 
 // ───────── timeline ─────────
-const LEAD = 0.18, TAIL = 0.38, LINE_GAP = 0.32, TRANS = 0.5;
-const CH_CARD = 2.4, TITLE_CARD = 2.2, END = meta.endscreen === false ? 0 : 20;
+const LEAD = THEME.lead ?? 0.18, TAIL = THEME.tail ?? 0.38, LINE_GAP = 0.32, TRANS = 0.5; // docu: lead+tail ~= LINE_GAP -> one steady pace
+const CH_CARD = 2.4, TITLE_CARD = 2.2, END = meta.endscreen === false || SHORT ? 0 : 20;
 const timeline = []; let t = 0;
 const mk = (layout, params, dur, extra = {}) => { const s = { layout, params, start: t, dur, lines: [], ...extra }; timeline.push(s); t += dur; return s; };
 chapters.forEach((ch, ci) => {
   if (!ch.scenes.length) return;
-  if (!ch.hook) {
-    if (ci > 0 && chapters[ci - 1].hook && meta.title_card !== false) mk('title', { title: meta.title || '', channel: (meta.channel || BRAND.channel.name || '') }, TITLE_CARD, { auto: true });
+  let card = null;
+  if (!ch.hook && !SHORT) {
     const num = chapters.filter((c) => !c.hook).indexOf(ch) + 1;
-    ch.start = t; mk('chapter', { n: num, title: ch.title }, CH_CARD, { auto: true, chapter: ch });
+    const withTitle = ci > 0 && chapters[ci - 1].hook && meta.title_card !== false;
+    if (THEME.cardOverlay) { // docu (user, Dec 2026): no silent cards; the title rides on the chapter's first scene, blurred behind
+      card = { n: num, title: ch.title, ...(withTitle ? { film: meta.title || '' } : {}) };
+      ch.start = t;
+    } else {
+      if (withTitle) mk('title', { title: meta.title || '', channel: (meta.channel || BRAND.channel.name || '') }, TITLE_CARD, { auto: true });
+      ch.start = t; mk('chapter', { n: num, title: ch.title }, CH_CARD, { auto: true, chapter: ch });
+    }
   } else ch.start = t;
   for (const sc of ch.scenes) {
     const s = { ...sc, start: t, lines: [] };
+    if (card) { s.params = { ...sc.params, _card: card }; card = null; }
     let lt = LEAD;
     for (const L of sc.lines) { s.lines.push({ ...L, start: lt }); lt += L.dur + LINE_GAP; }
     lt += TAIL - LINE_GAP;
@@ -173,7 +184,7 @@ const TOTAL = +t.toFixed(3);
 
 // subscribe nudge: at the first chapter boundary after 38% of the runtime
 let nudge = null;
-if (meta.subscribe !== false) {
+if (meta.subscribe !== false && !SHORT) {
   const after = timeline.find((s) => s.layout === 'chapter' && s.start > TOTAL * 0.38);
   const mid = timeline.find((s) => s.start > TOTAL * 0.4 && s.lines.length);
   nudge = after ? +(after.start - 7).toFixed(2) : mid ? +mid.start.toFixed(2) : null;
@@ -217,7 +228,7 @@ for (const s of timeline) {
   s.p = resolve(s, s.params || {});
   const L = LAYOUTS[s.layout];
   for (const r of L.required || []) if (s.p[r] === undefined) err(`scene @${s.layout} (line ${s.srcLine}): needs "${r}". ${L.doc}`);
-  for (const k of Object.keys(s.p)) if (!L.params.includes(k) && !['min', 'trans', 'src', 'lower', 'cam', 'bg', 'stamp', 'pops'].includes(k)) warn(`scene @${s.layout} (line ${s.srcLine}): unknown param "${k}" (known: ${L.params.join(', ')})`);
+  for (const k of Object.keys(s.p)) if (!L.params.includes(k) && !['min', 'trans', 'src', 'lower', 'cam', 'bg', 'stamp', 'pops', '_card'].includes(k)) warn(`scene @${s.layout} (line ${s.srcLine}): unknown param "${k}" (known: ${L.params.join(', ')})`);
   s.speech = s.words.length ? [s.words[0].t, s.words[s.words.length - 1].e] : [0.2, s.dur - 0.3];
 }
 
@@ -312,6 +323,7 @@ const stmts = story.filter((s) => s.layout === 'statement');
 if (stmts.length > STMT_MAX) warn(`${stmts.length} plain @statement cards (max ${STMT_MAX} for ${GENRE}): lines ${stmts.map((s) => s.srcLine).join(', ')} — put the line on a @scene as title: "..." with the cast acting it out`);
 for (const s of stmts) if (s.dur > 5.5) warn(`@statement on line ${s.srcLine} holds ${s.dur.toFixed(1)} s on a bare card (max ~5 s): move the line onto a @scene`);
 const sceneShare = story.filter((s) => ['scene', 'people', 'ride', 'cash', 'railmap', 'netmap', 'split'].includes(s.layout)).reduce((a, s) => a + s.dur, 0) / storyT;
+if (SHORT) { for (const s of story) if (!['netmap', 'railmap'].includes(s.layout)) warn(`format short: @${s.layout} (line ${s.srcLine}) is drawn for 16:9; only @netmap/@railmap are laid out for vertical`); if (TOTAL > 90) warn(`format short: ${TOTAL.toFixed(0)} s (Shorts/Reels: aim for 45-75 s)`); }
 const long = timeline.filter((s) => !s.auto && s.dur > 16);
 if (long.length) warn(`${long.length} scene(s) longer than 16 s (pattern interrupt every ~8-15 s): lines ${long.map((s) => s.srcLine).join(', ')} — split the paragraph or add another @layout`);
 
@@ -328,7 +340,8 @@ const MAP = needMap ? fs.readFileSync(path.join(K, 'assets/data/india.json'), 'u
 function html(from, to, offset) {
   const sel = timeline.filter((s) => s.start < to + TRANS && s.start + s.dur > from - TRANS); // neighbours too: transitions straddle cuts
   const data = {
-    W: BRAND.video.width, H: BRAND.video.height, P, genre: GENRE, lang: meta.lang || 'hi', theme: THEME, total: to - from, offset,
+    W: VW, H: VH, short: SHORT, header: SHORT ? meta.header || '' : '', capY: meta.capY,
+    caps: SHORT && meta.captions !== false ? tl.words.filter((w) => w.e > from - 1 && w.t < to + 1).map((w) => [w.w, w.t, w.e]) : null, P, genre: GENRE, lang: meta.lang || 'hi', theme: THEME, total: to - from, offset,
     nudge: nudge !== null && nudge >= from && nudge < to ? nudge : null, title: meta.title || '', channel: meta.channel || BRAND.channel.name || '',
     scenes: sel.map((s) => ({ layout: s.layout, start: +(s.start).toFixed(3), dur: +s.dur.toFixed(3), p: s.p, pops: s.pops, words: s.words.map((w) => [w.w, w.t, w.e]), speech: s.speech, i: timeline.indexOf(s) })),
   };
@@ -344,7 +357,7 @@ ${['Khand-Medium:500', 'Khand-SemiBold:600', 'Khand-Bold:700'].map((f) => `@font
 ${['Palanquin-Regular:400', 'Palanquin-Medium:500', 'Palanquin-SemiBold:600', 'Palanquin-Bold:700'].map((f) => `@font-face{font-family:'Palanquin';src:url('assets/fonts/${f.split(':')[0]}.ttf');font-weight:${f.split(':')[1]}}`).join('\n')}
 @font-face{font-family:'Crimson Pro';src:url('assets/fonts/CrimsonPro-VF.ttf');font-weight:200 900}
 @font-face{font-family:'Special Elite';src:url('assets/fonts/SpecialElite-Regular.ttf');font-weight:400}
-${fs.readFileSync(path.join(ENGINE, 'runtime', 'style.css'), 'utf8')}
+${fs.readFileSync(path.join(ENGINE, 'runtime', 'style.css'), 'utf8')}${SHORT ? `\n.stage,.scene,.layer,.fx{width:${VW}px;height:${VH}px}\n.sheet{width:${VW + 280}px;height:${VH}px}` : ''}
 </style>
 </head>
 <body>

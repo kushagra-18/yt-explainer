@@ -424,6 +424,8 @@ def music():
         return music_dread()
     if MUSIC_KIND == "wonder":
         return music_wonder()
+    if MUSIC_KIND == "lament":
+        return music_lament()
     return music_groove()
 
 
@@ -504,6 +506,43 @@ def music_wonder():
                     place(L if k % 2 else R, pluck(m) * 0.05, tk)
             t += 8 * beat
             bar += 1
+    return _finish(L, R)
+
+
+def music_lament():
+    """Documentary bed (docu genre, Dec 2026): slow minor pads (i VI III VII) at 60 bpm, a low bowed drone,
+    sparse soft piano notes, no drums; the bed dips on chapter cards. Sombre, never horror."""
+    L, R = np.zeros(N, np.float32), np.zeros(N, np.float32)
+    beat = 60 / 60
+    prog = [(0, [0, 3, 7, 14]), (8, [0, 4, 7, 11]), (3, [0, 4, 7, 14]), (10, [0, 4, 7, 9])]
+    chs = TL["chapters"]
+    starts = [c["start"] for c in chs] + [TOTAL]
+    for i in range(len(chs)):
+        key = 38 + [0, 5, -2, 3, 0, 5, -2, 3][i % 8]   # D, G, C, F minor areas
+        t, bar = starts[i], 0
+        while t < starts[i + 1] - 0.1:
+            root, ivs = prog[bar % 4]
+            d = min(8 * beat, starts[i + 1] - t)
+            n = int((d + 2.0) * SR)
+            tt = np.arange(n) / SR
+            e = np.minimum(1, tt / 2.2) * np.minimum(1, np.maximum(0, (d + 2.0 - tt) / 2.0))
+            pad = sum(np.sin(2 * np.pi * hz(key + 12 + root + iv) * tt * (1 + det) + det * 9) for iv in ivs for det in (0, 0.0025, -0.002))
+            pad = low(pad * e, 1100) * 0.075
+            bow = np.sin(2 * np.pi * hz(key + root - 12 + 12) * tt) + 0.45 * np.sin(4 * np.pi * hz(key + root) * tt) + 0.2 * np.sin(6 * np.pi * hz(key + root) * tt)
+            bow = low(bow * e * (0.8 + 0.2 * np.sin(2 * np.pi * 0.23 * tt)), 420) * 0.11
+            place(L, (pad + bow).astype(np.float32), t); place(R, (pad * 0.92 + bow).astype(np.float32), t + 0.012)
+            for k, (bt, deg) in enumerate([(0, 2), (3, 1), (5, 3)]):   # three soft notes per chord
+                tk = t + bt * beat
+                if tk < starts[i + 1] - 0.5 and RNG.uniform() < 0.8:
+                    place(L if k % 2 else R, ep(key + 24 + root + ivs[deg], 2.4) * 0.045, tk)
+            t += 8 * beat
+            bar += 1
+    for s in TL["scenes"]:
+        if s["layout"] in ("chapter", "title"):
+            a, b = int(s["start"] * SR), int((s["start"] + s["dur"]) * SR)
+            g = np.ones(b - a); q = max(1, len(g) // 4)
+            g[:q] = np.linspace(1, 0.3, q); g[q:-q] = 0.3; g[-q:] = np.linspace(0.3, 1, q)
+            L[a:b] *= g; R[a:b] *= g
     return _finish(L, R)
 
 

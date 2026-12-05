@@ -108,7 +108,7 @@
     this.cam = this.p.cam || 'in';
     this.layers = {};
     ['bg', 'mid', 'fg'].forEach(function (k) { var l = el('div', 'layer L-' + k, ''); self.layers[k] = l; self.el.appendChild(l); });
-    this.popZone = { x: 1490, y: 120, w: 380 };
+    this.popZone = G.YT && G.YT.short ? { x: 90, y: 560, w: 900 } : { x: 1490, y: 120, w: 380 };
     this.fits = [];
   }
   Scene.prototype = {
@@ -210,6 +210,7 @@
     G.P = P; G.THEME = data.theme || {}; G.GENRE = data.genre || 'explainer'; G.LANG = data.lang || 'hi';
     var TH = G.THEME;
     if (TH.trans) AUTO = TH.trans;
+    if (data.short) AUTO = ['cut']; // vertical shorts: one continuous map, scenes hand over on a hard cut
     root.style.cssText += ';position:relative;overflow:hidden;width:' + W + 'px;height:' + H + 'px;background:' + P.bg;
     // shared SVG filters: duotone for photos (ink->card), accent duotone, paper edge for cutouts
     var hex = function (h) { return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16) / 255; }); };
@@ -253,6 +254,18 @@
       root.appendChild(nd); overlays.push({ kind: 'nudge', el: nd, t: data.nudge - data.offset });
       SFX.push([+data.nudge.toFixed(3), 'ding', 0.6]);
     }
+    // vertical shorts: persistent header + word-timed captions (sound-off viewers)
+    if (data.short && data.caps && data.caps.length) root.appendChild(el('div', 'sfade', ''));
+    if (data.short && data.header) { var hd = el('div', 'shead', '', rich(data.header)); root.appendChild(hd); }
+    if (data.short && data.caps && data.caps.length) {
+      var cap = el('div', 'scap', 'top:' + (data.capY || 1430) + 'px'); root.appendChild(cap);
+      var chunks = [], cur = [];
+      data.caps.forEach(function (w, i) { // w = [text, start, end] in video seconds
+        cur.push(w); var len = cur.reduce(function (a, x) { return a + x[0].length + 1; }, 0), nx = data.caps[i + 1];
+        if (!nx || /[.?!,;:]$/.test(w[0]) || cur.length >= 3 || len > 16 || nx[1] - w[2] > 0.35) { chunks.push(cur); cur = []; }
+      });
+      overlays.push({ kind: 'caps', el: cap, chunks: chunks, last: -2 });
+    }
     if (TH.vignette) { var vg = el('div', 'vignette', 'opacity:' + TH.vignette); root.appendChild(vg); }
     var grain = el('div', 'grain', TH.grain !== undefined ? 'opacity:' + TH.grain : ''); root.appendChild(grain); overlays.push({ kind: 'grain', el: grain });
     var out = el('script', '', ''); out.type = 'application/json'; out.id = 'yt-sfx'; out.textContent = JSON.stringify(SFX); document.body.appendChild(out);
@@ -278,6 +291,19 @@
       var box = S.add('fg', el('div', 'stamp', ''));
       lines.forEach(function (ln, i) { var r = el('div', i ? 'st2' : 'st1', '', esc(ln)); box.appendChild(r); S.anim(r, 'type', tS + i * 0.7, Math.min(1.2, ln.length * 0.05)); S.sfx(tS + i * 0.7, 'type', 0.5); });
       S.tw(tS + (st.hold || 4.5), 0.6, function (k) { if (k > 0) box.style.opacity = 1 - k; });
+    }
+    if (d.p._card) { // chapter / film title over the blurred opening of the scene (docu: no silent cards)
+      var cd = d.p._card, hold = cd.film ? 3.0 : 2.3, outT = 0.7;
+      var box = el('div', 'ccard', '', (cd.film ? '<div class="cfilm">' + esc(String(cd.film).replace(/\*/g, '')) + '</div><div class="crule"></div>' : '') +
+        '<div class="clab">' + (G.LANG === 'en' ? 'Part ' : 'Bhaag ') + cd.n + '</div><div class="ctit">' + esc(String(cd.title).replace(/\*/g, '')) + '</div>');
+      S.el.appendChild(box);
+      var Ls = ['bg', 'mid', 'fg'].map(function (k) { return S.layers[k]; });
+      S.every(function (lt) {
+        var k = lt < hold ? 1 : clamp(1 - (lt - hold) / outT, 0, 1), f = k > 0.001 ? 'blur(' + (16 * k).toFixed(2) + 'px) brightness(' + (1 - 0.55 * k).toFixed(3) + ') saturate(' + (1 - 0.4 * k).toFixed(3) + ')' : '';
+        Ls.forEach(function (l) { l.style.filter = f; });
+        var a = clamp(lt / 0.5, 0, 1); box.style.opacity = String(Math.min(a, k)); box.style.transform = 'translateY(' + ((1 - E.out(a)) * 24).toFixed(1) + 'px)';
+      });
+      S.sfx(0.05, 'whoosh', 0.5); S.sfx(hold, 'swish', 0.35);
     }
     if (d.p.lower) {
       var w = d.p.lower, lt = S.add('fg', el('div', 'lower', '', '<b>' + esc(w.name || w) + '</b>' + (w.role ? '<span>' + esc(w.role) + '</span>' : '')));
@@ -341,6 +367,10 @@
         ov.el.style.display = nk >= 0 && nk < 4.7 ? 'flex' : 'none';
         ov.el.style.transform = 'translateX(' + ((1 - inK) * 520 + outK * 520) + 'px)';
         var bell = ov.el.firstChild; bell.style.transform = 'rotate(' + (Math.sin(nk * 18) * 16 * Math.max(0, 1 - nk / 1.5)) + 'deg)';
+      } else if (ov.kind === 'caps') {
+        var ci = -1; for (var c = 0; c < ov.chunks.length; c++) { var ch = ov.chunks[c], nxt = ov.chunks[c + 1]; if (T >= ch[0][1] - 0.05 && T < Math.min(nxt ? nxt[0][1] - 0.05 : 1e9, ch[ch.length - 1][2] + 0.6)) ci = c; }
+        if (ci !== ov.last) { ov.last = ci; ov.el.innerHTML = ci < 0 ? '' : ov.chunks[ci].map(function (w, wi) { return '<span data-i="' + wi + '">' + esc(w[0].replace(/[.,;:]+$/, '')) + '</span>'; }).join(' '); }
+        if (ci >= 0) { var cw = ov.chunks[ci], sp = ov.el.children; for (var q = 0; q < sp.length; q++) sp[q].className = T >= cw[q][1] - 0.04 ? 'on' : ''; var pk = clamp((T - cw[0][1] + 0.05) / 0.18, 0, 1); ov.el.style.transform = 'translateX(-50%) scale(' + (0.86 + 0.14 * E.back(pk)).toFixed(3) + ')'; }
       } else if (ov.kind === 'grain') { // paper grain that "boils" every 2 frames
         var f = Math.floor(T * 15);
         ov.el.style.backgroundPosition = Math.round(rnd(f) * 300) + 'px ' + Math.round(rnd(f + 99) * 300) + 'px';

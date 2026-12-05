@@ -151,6 +151,51 @@
    "time": "dusk",
    "nudge": "har hafte ek naya sawaal",
    "music": "wonder"
+  },
+  "docu": {
+   "palette": {
+    "bg": "#0E0F11",
+    "bg2": "#17191C",
+    "card": "#1C1F23",
+    "ink": "#ECE6DA",
+    "accent": "#C8102E",
+    "yellow": "#E8C547",
+    "teal": "#6E8B7E",
+    "deep": "#000000",
+    "onDeep": "#ECE6DA",
+    "series": [
+     "#ECE6DA",
+     "#C8102E",
+     "#E8C547",
+     "#6E8B7E",
+     "#8E8A82",
+     "#5A6B7A"
+    ],
+    "good": "#6E8B7E",
+    "bad": "#C8102E"
+   },
+   "fonts": {
+    "display": "Khand",
+    "body": "Palanquin",
+    "upper": true
+   },
+   "trans": [
+    "cut",
+    "fade",
+    "dip",
+    "cut",
+    "push"
+   ],
+   "chapterTrans": "dip",
+   "pops": true,
+   "grain": 0.28,
+   "vignette": 0.45,
+   "time": "night",
+   "nudge": "aisi aur documentary ke liye",
+   "music": "lament",
+   "cardOverlay": true,
+   "lead": 0.1,
+   "tail": 0.24
   }
  },
  "voice_en": {

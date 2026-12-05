@@ -80,6 +80,10 @@
     kid: { skin: 's3', hair: 'short', top: 'tshirt', topColor: '#E0A126', bottomColor: '#2B3A55', kid: true },
     'kid-f': { skin: 's4', hair: 'long', top: 'kurti', topColor: '#C8372D', bottomColor: '#2B3A55', fem: true, kid: true },
     'ghost-f': { skin: '#D9D6CF', hair: 'veil', hairColor: '#0B0B0C', top: 'gown', topColor: '#ECEAE4', bottomColor: '#ECEAE4', fem: true, noFeet: true },
+    'gaza-f': { skin: 's3', hair: 'none', hijab: '#3B3F46', top: 'gown', topColor: '#2C3037', bottomColor: '#2C3037', fem: true },
+    'gaza-m': { skin: 's3', hair: 'short', hairColor: '#1B1512', top: 'shirt', topColor: '#6A6E74', bottomColor: '#2E3138', beard: true },
+    'gaza-old': { skin: 's2', hair: 'bald', hairColor: '#D8D2C8', top: 'kurta', topColor: '#CFC8BA', bottomColor: '#8E877C', beard: true },
+    'gaza-kid': { skin: 's3', hair: 'curly', hairColor: '#1B1512', top: 'tshirt', topColor: '#7A5C4A', bottomColor: '#2E3138', kid: true },
     shadow: { skin: '#0A0A0C', hair: 'bald', hairColor: '#0A0A0C', top: 'gown', topColor: '#0A0A0C', bottomColor: '#0A0A0C', shoes: '#0A0A0C', eyes: '#FF3B2F', noFace: true, tall: true },
   };
 
@@ -140,10 +144,12 @@
     s += '<rect x="-15" y="' + (shY - 34) + '" width="30" height="40" rx="10" fill="' + skinD + '"/>';
     s += '<g transform="translate(0 ' + headY + ') rotate(' + (Pp.tilt || 0) + ' 0 60)">';
     if (L.hair === 'long') s += hair('longback', L.hairColor);
-    s += '<ellipse cx="-58" cy="8" rx="11" ry="16" fill="' + skinD + '"/><ellipse cx="58" cy="8" rx="11" ry="16" fill="' + skinD + '"/>';
+    if (L.hijab) s += '<path d="M-74 -6 C-78 -78 -34 -100 0 -100 C34 -100 78 -78 74 -6 L92 118 C40 132 -40 132 -92 118Z" fill="' + shade(L.hijab, 0.85) + '"/>';
+    else s += '<ellipse cx="-58" cy="8" rx="11" ry="16" fill="' + skinD + '"/><ellipse cx="58" cy="8" rx="11" ry="16" fill="' + skinD + '"/>';
     s += '<path d="M-56 -10 C-58 -58 -30 -72 0 -72 C30 -72 58 -58 56 -10 C56 34 34 64 0 64 C-34 64 -56 34 -56 -10Z" fill="' + skin + '"/>';
     if (L.beard) s += '<path d="M-54 6 C-50 52 -24 72 0 72 C24 72 50 52 54 6 C44 30 30 36 0 34 C-30 36 -44 30 -54 6Z" fill="' + L.hairColor + '"/><path d="M-14 22 Q0 28 14 22 L12 30 Q0 26 -12 30Z" fill="' + skin + '"/>';
-    if (L.hair !== 'veil') s += hair(L.hair === 'long' ? 'longfront' : L.hair, L.hairColor);
+    if (L.hair !== 'veil' && !L.hijab) s += hair(L.hair === 'long' ? 'longfront' : L.hair, L.hairColor);
+    if (L.hijab) s += '<path fill-rule="evenodd" d="M-70 -6 C-74 -76 -32 -96 0 -96 C32 -96 74 -76 70 -6 C70 50 50 84 0 92 C-50 84 -70 50 -70 -6Z M-46 -26 C-44 -54 -24 -62 0 -62 C24 -62 44 -54 46 -26 C48 22 30 56 0 58 C-30 56 -48 22 -46 -26Z" fill="' + L.hijab + '"/>';
     if (L.cap) s += '<path d="M-60 -24 C-58 -70 -24 -86 4 -86 C40 -86 62 -64 60 -24Z" fill="' + L.cap + '"/><path d="M20 -30 L96 -22 L92 -10 L18 -16Z" fill="' + shade(L.cap, 0.8) + '"/>';
     if (L.turban) s += '<path d="M-64 -14 C-70 -74 -24 -96 4 -96 C40 -96 72 -72 64 -14 C40 -30 -40 -30 -64 -14Z" fill="' + L.turban + '"/><path d="M-60 -40 C-20 -60 30 -60 62 -36" stroke="' + shade(L.turban, 0.8) + '" stroke-width="8" fill="none"/>';
     var bo = F.b[0], bi = F.b[1];

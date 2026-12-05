@@ -41,13 +41,18 @@
 
   function netmap(S, p, P) {
     p = p || {};
-    var NETS = window.YT_NETS || {}, N = NETS[p.net || 'mumbai'], NS = 'http://www.w3.org/2000/svg', VW = p._w || 1920; // _w: panel width (split screen)
+    var NETS = window.YT_NETS || {}, N = NETS[p.net || 'mumbai'], NS = 'http://www.w3.org/2000/svg', VW = p._w || (window.YT && window.YT.W) || 1920, VH = p._h || (window.YT && window.YT.H) || 1080, SH = !!(window.YT && window.YT.short); // _w: panel width (split screen); SH: vertical short
+    var TOP = SH ? 250 : 52; // vertical: keep chrome below the app's top bar
+    // vertical: a view's span fits a centre box (CH px tall, centre at CY of the frame); the map still fills the frame,
+    // but what is narrated stays clear of the header/year chrome above and the captions below
+    var CH = SH ? 1060 : VH, CY = SH ? 0.45 : 0.5;
     if (!N) { S.add('mid', el('div', 'k', 'position:absolute;left:100px;top:100px;font-size:60px;color:red', 'net "' + K.esc(p.net) + '" not found')); return; }
     var PR = projection(N), prj = PR.prj, B = N.base || {};
     var lines = N.lines || {}, segsAll = N.segs || {}, blocksAll = N.blocks || {}, stAll = N.st || {};
     var dark = p.dark !== undefined ? !!p.dark : p.theme ? p.theme === 'dark' : N.dark !== undefined ? !!N.dark : true; // nets are dark by default (user, Dec 2026)
     var T = dark ? { land: '#21314A', sea: '#0D1620', edge: '#2E4A63', wave: '#3E6A8C', park: '#20392F', wl: '#5F86A6', ink: '#F4EEE3', halo: '#0D1620', dot: '#0D1620', panel: 'rgba(13,22,32,.88)', panelInk: '#F4EEE3', noteBg: '#F4EEE3', noteInk: '#13293D', glow: 0.45, block: '#3A5170', blockEdge: '#7FA3C6', runway: '#55606E', state: '#2A3C55', stateHi: '#35507A' }
                  : { land: '#F7EEDF', sea: '#BBD7E6', edge: '#9EC3D8', wave: '#FFFFFF', park: '#DCE7CB', wl: '#5E8FAA', ink: P.ink || '#13293D', halo: '#FFF8F2', dot: '#FFFFFF', panel: 'rgba(255,248,242,.94)', panelInk: P.ink || '#13293D', noteBg: P.ink || '#13293D', noteInk: '#FFF8F2', glow: 0, block: '#E3D6C2', blockEdge: '#8C7B66', runway: '#8E949C', state: '#F3E9DA', stateHi: '#F7D9C9' };
+    if (dark && N.theme) Object.assign(T, N.theme); // per-net palette (e.g. charcoal documentary maps)
     var inkC = T.ink;
     var STYLE = { rail: { w: 10, halo: 16, glow: 1, dots: 1 }, metro: { w: 9, halo: 14, glow: 1, dots: 1 }, freight: { w: 14, halo: 22, glow: 1, dots: 1, inner: 1 },
                   road: { w: 8, halo: 13, glow: 0, dots: 0 }, main: { w: 5, halo: 9, glow: 0, dots: 0, dash: '2 10' }, runway: { world: 1, dots: 0 }, taxiway: { world: 1, dots: 0 } };
@@ -72,7 +77,7 @@
       if (!pts.length) Object.keys(stAll).forEach(function (k) { pts.push(W(stAll[k])); });
       var xs = pts.map(function (q) { return q[0]; }), ys = pts.map(function (q) { return q[1]; });
       var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
-      var h = Math.max(y1 - y0, (x1 - x0) * 1080 / VW) * 1.3 + 1e-3;
+      var h = Math.max(y1 - y0, (x1 - x0) * CH / VW) * (SH ? 1.12 : 1.3) + 1e-3;
       return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 + h * 0.03, h: h };
     };
     var vw = function (v) {
@@ -87,8 +92,8 @@
     var cam = function (lt) {
       var k = K.E.io(K.clamp((lt - vt[0]) / Math.max(0.5, vt[1] - vt[0]), 0, 1));
       var h = Math.exp(K.lerp(Math.log(v0.h), Math.log(v1.h), k)) * (1 + 0.025 * (lt / Math.max(S.dur, 1))); // slow drift: never frozen
-      var cx = K.lerp(v0.cx, v1.cx, k), cy = K.lerp(v0.cy, v1.cy, k), w = h * VW / 1080;
-      return { x: cx - w / 2, y: cy - h / 2, w: w, h: h, s: 1080 / h };
+      var cx = K.lerp(v0.cx, v1.cx, k), cy = K.lerp(v0.cy, v1.cy, k), hv = h * VH / CH, w = hv * VW / VH;
+      return { x: cx - w / 2, y: cy - hv * CY, w: w, h: hv, s: CH / h };
     };
 
     // ── static base ──
@@ -106,7 +111,8 @@
     (B.rivers || []).forEach(function (r) { g += '<path d="' + ring(r[1], false) + '" fill="none" stroke="' + T.sea + '" stroke-width="' + r[0] + '" stroke-linecap="round" stroke-linejoin="round"/>'; });
     (B.isles || []).forEach(function (q) { var c = W(q); g += '<circle cx="' + c[0].toFixed(1) + '" cy="' + c[1].toFixed(1) + '" r="' + q[2] + '" fill="' + T.land + '" stroke="' + T.edge + '" stroke-width="2" vector-effect="non-scaling-stroke"/>'; });
     (B.areas || []).forEach(function (a) { g += '<path d="' + ring(a.poly, true) + '" fill="' + (a.color || T.park) + '" opacity="' + (a.opacity || 0.6) + '"/>'; }); // aprons, airport boundary, industrial zones
-    var svgEl = S.add('bg', el('div', '', 'position:absolute;inset:0', '<svg xmlns="' + NS + '" width="' + VW + '" height="1080" viewBox="0 0 ' + VW + ' 1080" style="display:block"><g class="geo">' + g + '</g><g class="bk"></g><g class="ar"></g><g class="ln"></g><g class="gl"></g><g class="sc"></g></svg>')).firstChild;
+    (B.borders || []).forEach(function (r) { g += '<path d="' + straight(r.map(W), false) + '" fill="none" stroke="' + (T.border || T.wl) + '" stroke-width="2.2" stroke-dasharray="9 7" stroke-linecap="round" vector-effect="non-scaling-stroke" opacity=".85"/>'; }); // national borders (dashed)
+    var svgEl = S.add('bg', el('div', '', 'position:absolute;inset:0', '<svg xmlns="' + NS + '" width="' + VW + '" height="' + VH + '" viewBox="0 0 ' + VW + ' ' + VH + '" style="display:block"><g class="geo">' + g + '</g><g class="bk"></g><g class="ar"></g><g class="ln"></g><g class="gl"></g><g class="sc"></g></svg>')).firstChild;
     var gBk = svgEl.querySelector('.bk'), gAr = svgEl.querySelector('.ar'), gLn = svgEl.querySelector('.ln'), gGl = svgEl.querySelector('.gl'), gSc = svgEl.querySelector('.sc');
     var mk = function (tag, attrs, parent) { var n = document.createElementNS(NS, tag); for (var a in attrs) n.setAttribute(a, attrs[a]); if (parent) parent.appendChild(n); return n; };
     var scaled = []; // screen-sized items: {n, x, y, show(lt)}
@@ -115,16 +121,26 @@
     (B.labels || []).forEach(function (w) { var c = prj(w[1], w[2]); addScaled(c[0], c[1], '<text text-anchor="middle" transform="rotate(' + (w[3] || 0) + ')" font-family="Khand" font-weight="600" font-size="26" letter-spacing="6" fill="' + T.wl + '" opacity=".9">' + K.esc(w[0]) + '</text>', null, 'rm-wl'); });
 
     // ── blocks (terminal buildings, depots, hubs): pop up when drawn ──
-    var tBlk = {}; drawBlk.forEach(function (d, i) { tBlk[d.block] = { t: S.at(d.at, S.slot(i, draws.length, 0.05, 0.7)), d: d.dur || 0.8, label: d.label }; });
+    var tBlk = {}; drawBlk.forEach(function (d, i) { tBlk[d.block] = { t: S.at(d.at, S.slot(i, draws.length, 0.05, 0.7)), d: d.dur || 0.8, label: d.label, pop: d.pop }; });
     var events = [];
     blkIds.forEach(function (id) {
       var b = blocksAll[id], P2 = b.poly.map(W), cx = 0, cy = 0; P2.forEach(function (q) { cx += q[0]; cy += q[1]; }); cx /= P2.length; cy /= P2.length;
       var col = b.color || (b.line && lines[b.line] ? lines[b.line].color : T.block);
       var gp = mk('g', {}, gBk);
-      var path = mk('path', { d: straight(P2, true), fill: col, 'fill-opacity': b.color || b.line ? 0.85 : 1, stroke: T.blockEdge, 'stroke-width': 2, 'vector-effect': 'non-scaling-stroke', 'stroke-linejoin': 'round' }, gp);
+      // zone options (Dec 2026): opacity, edge, edgeW, dash, hatch (diagonal stripes, km spacing), pop: 'fade' (no scale-up), smooth
+      var dPath = b.smooth ? smooth(P2, true) : straight(P2, true);
+      if (b.hatch) {
+        var hid = 'rmh-' + id.replace(/[^a-z0-9]/gi, ''), sp = (b.hatch === true ? 0.32 : b.hatch) * PR.ukm;
+        var pat = mk('pattern', { id: hid, width: sp.toFixed(3), height: sp.toFixed(3), patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, mk('defs', {}, gp));
+        mk('rect', { width: (sp * 0.42).toFixed(3), height: sp.toFixed(3), fill: col, 'fill-opacity': b.hatchOpacity || 0.55 }, pat);
+        mk('path', { d: dPath, fill: col, 'fill-opacity': b.opacity !== undefined ? b.opacity : 0.18 }, gp);
+        mk('path', { d: dPath, fill: 'url(#' + hid + ')' }, gp);
+      }
+      var path = mk('path', { d: dPath, fill: b.hatch ? 'none' : col, 'fill-opacity': b.opacity !== undefined ? b.opacity : b.color || b.line ? 0.85 : 1, stroke: b.edge || T.blockEdge, 'stroke-width': b.edgeW || 2, 'stroke-dasharray': b.dash || 'none', 'vector-effect': 'non-scaling-stroke', 'stroke-linejoin': 'round' }, gp);
       var D = tBlk[id];
       if (D) {
-        S.tw(D.t, D.d, function (k) { gp.setAttribute('opacity', K.clamp(k * 2, 0, 1)); gp.setAttribute('transform', 'translate(' + cx + ' ' + cy + ') scale(' + (0.6 + 0.4 * k) + ') translate(' + (-cx) + ' ' + (-cy) + ')'); }, 'back');
+        var fadeOnly = (D.pop || b.pop) === 'fade';
+        S.tw(D.t, D.d, function (k) { gp.setAttribute('opacity', K.clamp(fadeOnly ? k : k * 2, 0, 1)); if (!fadeOnly) gp.setAttribute('transform', 'translate(' + cx + ' ' + cy + ') scale(' + (0.6 + 0.4 * k) + ') translate(' + (-cx) + ' ' + (-cy) + ')'); }, fadeOnly ? 'io' : 'back');
         S.sfx(D.t, 'thud', 0.5);
         if (!b.quiet && b.year) events.push({ t: D.t, y: b.year });
       }
@@ -244,6 +260,42 @@
       n._pop = t; S.sfx(t, 'pop', 0.45);
     });
 
+    // ── pins: places that are not on any segment (towns, camps, crossings). mark: dot | x (emptied) | ring ──
+    (p.pins || []).forEach(function (o, i) {
+      o = typeof o === 'string' ? { st: o } : o;
+      var c = posOf(o); if (!c) return;
+      var t = o.at === undefined && p.pinsAt === 0 ? 0 : S.at(o.at, S.slot(i, (p.pins || []).length, 0.1, 0.6));
+      var q = o.st ? stAll[o.st] : null, side = o.side || (q && q[2]) || 'r', txt = K.esc(o.text || (o.st ? nice(o.st) : '')).toUpperCase();
+      var col = o.color || (o.mark === 'x' ? P.accent : inkC), mark = o.mark || 'dot', sz = o.size || p.labelSize || 34;
+      var m = mark === 'x' ? '<g stroke="' + T.halo + '" stroke-width="13" stroke-linecap="round"><path d="M-13 -13 L13 13 M13 -13 L-13 13"/></g><g stroke="' + col + '" stroke-width="7" stroke-linecap="round"><path d="M-13 -13 L13 13 M13 -13 L-13 13"/></g>'
+            : mark === 'ring' ? '<circle r="16" fill="none" stroke="' + T.halo + '" stroke-width="9"/><circle r="16" fill="none" stroke="' + col + '" stroke-width="5"/>'
+            : '<circle r="9" fill="' + col + '" stroke="' + T.halo + '" stroke-width="5"/>';
+      var ax = side === 'l' ? -26 : side === 'b' || side === 't' ? 0 : 26, ay = side === 'b' ? 50 : side === 't' ? -28 : 12, anc = side === 'l' ? 'end' : side === 'b' || side === 't' ? 'middle' : 'start';
+      var n = addScaled(c[0], c[1], m + (txt ? '<text x="' + ax + '" y="' + ay + '" text-anchor="' + anc + '" font-family="Khand" font-weight="700" font-size="' + sz + '" fill="' + (o.textColor || inkC) + '" ' + halo + ' stroke-width="9">' + txt + '</text>' : ''), function (lt) { return lt >= t; }, 'rm-pin');
+      if (t > 0) { n._pop = t; S.sfx(t, mark === 'x' ? 'thud' : 'pop', mark === 'x' ? 0.45 : 0.35); }
+    });
+
+    // ── arrows: displacement / movement flows, drawn on cue (from/to = st | pos [lat, lon]) ──
+    (p.arrows || []).forEach(function (o, i) {
+      var a = posOf(o.from || {}), b = posOf(o.to || {}); if (!a || !b) return;
+      var t = S.at(o.at, S.slot(i, (p.arrows || []).length, 0.15, 0.7)), d = o.dur || 1.6, col = o.color || P.yellow || '#E8C547';
+      var mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1], bend = o.bend === undefined ? 0.18 : o.bend;
+      var cx2 = mx - dy * bend, cy2 = my + dx * bend, dd = 'M' + a[0].toFixed(2) + ' ' + a[1].toFixed(2) + ' Q' + cx2.toFixed(2) + ' ' + cy2.toFixed(2) + ' ' + b[0].toFixed(2) + ' ' + b[1].toFixed(2);
+      var wdt = o.width || 9;
+      // world-unit strokes (a non-scaling stroke measures dashes in screen space, which breaks the draw-on)
+      var s0 = CH / Math.max(1e-6, v0.h), wW = wdt / s0;
+      var under = mk('path', { d: dd, fill: 'none', stroke: T.halo, 'stroke-width': (wW + 8 / s0).toFixed(4), 'stroke-linecap': 'round', opacity: 0.85 }, gGl);
+      var ln2 = mk('path', { d: dd, fill: 'none', stroke: col, 'stroke-width': wW.toFixed(4), 'stroke-linecap': 'round' }, gGl);
+      var Ltot = (ln2.getTotalLength ? ln2.getTotalLength() : 0) || Math.hypot(dx, dy) * 1.1;
+      Ltot += wW * 2;
+      [under, ln2].forEach(function (pp) { pp.setAttribute('stroke-dasharray', Ltot.toFixed(4) + ' ' + (Ltot * 2).toFixed(4)); pp.setAttribute('stroke-dashoffset', Ltot.toFixed(4)); });
+      var ang = Math.atan2(b[1] - cy2, b[0] - cx2) * 180 / Math.PI;
+      var head = addScaled(b[0], b[1], '<g transform="rotate(' + ang.toFixed(1) + ')"><path d="M8 0 L-26 -18 L-18 0 L-26 18 Z" fill="' + col + '" stroke="' + T.halo + '" stroke-width="4" stroke-linejoin="round"/></g>', function (lt) { return lt >= t + d * 0.92; }, 'rm-arrow');
+      S.tw(t, d, function (k) { var off = (Ltot * (1 - k)).toFixed(4); under.setAttribute('stroke-dashoffset', off); ln2.setAttribute('stroke-dashoffset', off); }, 'io');
+      S.sfx(t, 'whoosh', 0.35);
+      if (o.label) { var lc = posOf(o.labelAt ? { pos: o.labelAt } : {}) || [cx2, cy2]; var nl = addScaled(lc[0], lc[1], '<text text-anchor="middle" font-family="Khand" font-weight="700" font-size="' + (o.size || 34) + '" fill="' + col + '" ' + halo + ' stroke-width="9">' + K.esc(o.label).toUpperCase() + '</text>', function (lt) { return lt >= t + d * 0.5; }, 'rm-area'); nl._pop = t + d * 0.5; }
+    });
+
     // ── moving marker along one or more segments: train | steam | plane | truck ──
     var trains = p.train ? (Array.isArray(p.train) ? p.train : [p.train]) : [];
     trains.forEach(function (o) {
@@ -277,16 +329,16 @@
     events.sort(function (a, b) { return a.t - b.t; });
     var baseYear = p.yearText || (events.length ? null : (upto && upto < 99999 ? String(upto) : null));
     if (p.year !== false && (events.length || baseYear)) {
-      var yb = S.add('mid', el('div', '', 'position:absolute;right:64px;top:52px;padding:18px 30px 6px;border-radius:14px;background:' + (dark ? '#F4EEE3' : 'var(--deep)') + ';color:' + (dark ? '#13293D' : 'var(--ondeep)') + ';font:700 120px/0.9 var(--fd),sans-serif;letter-spacing:.02em;box-shadow:0 16px 30px -14px rgba(0,0,0,.45);transform-origin:100% 0', K.esc(baseYear || String(events[0].y))));
+      var yb = S.add('mid', el('div', '', 'position:absolute;right:' + (SH ? 56 : 64) + 'px;top:' + TOP + 'px;padding:18px 30px 6px;border-radius:14px;background:' + (dark ? '#F4EEE3' : 'var(--deep)') + ';color:' + (dark ? '#13293D' : 'var(--ondeep)') + ';font:700 120px/0.9 var(--fd),sans-serif;letter-spacing:.02em;box-shadow:0 16px 30px -14px rgba(0,0,0,.45);transform-origin:100% 0', K.esc(baseYear || String(events[0].y))));
       S.anim(yb, 'pop', baseYear ? 0.15 : Math.max(0.15, events[0].t - 0.1), 0.45);
       var lastY = null;
       S.every(function (lt) { var y = baseYear || String(events[0].y); events.forEach(function (e) { if (lt >= e.t) y = String(e.y); }); if (y !== lastY) { yb.textContent = y; lastY = y; } });
       events.forEach(function (e, i) { if (i > 0 || baseYear) { S.tw(e.t, 0.35, function (k) { yb.style.scale = String(1 + 0.12 * Math.sin(k * Math.PI)); }); S.sfx(e.t, 'flip', 0.45); } });
     }
-    if (p.legend !== false) {
+    if (p.legend !== false && !(SH && p.legend === undefined)) { // vertical: no legend unless asked (it collides with the northern lines)
       var used = []; segs.forEach(function (s) { if (!s.quietLine && s.ln.name && used.indexOf(s.sg.line) < 0) used.push(s.sg.line); });
       if (used.length) {
-        var lg = S.add('mid', el('div', '', 'position:absolute;left:64px;bottom:56px;display:flex;flex-direction:column;gap:10px;padding:18px 24px 14px;border-radius:14px;background:' + T.panel + ';box-shadow:0 12px 26px -14px rgba(0,0,0,.35)'));
+        var lg = S.add('mid', el('div', '', 'position:absolute;left:' + (SH ? 56 : 64) + 'px;' + (SH ? 'top:' + TOP + 'px;transform:scale(.86);transform-origin:0 0' : 'bottom:56px') + ';display:flex;flex-direction:column;gap:10px;padding:18px 24px 14px;border-radius:14px;background:' + T.panel + ';box-shadow:0 12px 26px -14px rgba(0,0,0,.35)'));
         used.forEach(function (lnId) {
           var it = el('div', '', 'display:flex;align-items:center;gap:14px;font:700 30px/1 var(--fd),sans-serif;color:' + T.panelInk + ';text-transform:uppercase', '<span style="display:inline-block;width:54px;height:12px;border-radius:6px;background:' + lines[lnId].color + '"></span>' + K.esc(lines[lnId].name));
           lg.appendChild(it);
@@ -296,15 +348,15 @@
       }
     }
     if (p.title) {
-      var tt2 = S.add('mid', el('div', 'k', 'position:absolute;left:64px;top:52px;max-width:' + Math.min(1200, VW - 140) + 'px;font-size:72px;line-height:1;padding:16px 26px 8px;background:var(--deep);color:var(--ondeep);border-radius:8px', K.rich(p.title)));
+      var tt2 = S.add('mid', el('div', 'k stt', 'position:absolute;left:64px;top:' + TOP + 'px;max-width:' + Math.min(1200, VW - 140) + 'px;font-size:72px;line-height:1;padding:16px 26px 8px;background:var(--deep);color:var(--ondeep);border-radius:8px', K.rich(p.title)));
       S.fit(tt2, Math.min(1200, VW - 140)); S.anim(tt2, 'wipe', 0.1, 0.5);
     }
     if (p.count) {
       var cc = p.count, tc = S.at(cc.at, S.slot(0, 1, 0.35));
-      var box = S.add('mid', el('div', 'counter' + (cc.bad ? ' bad' : ''), 'top:' + (p.year === false ? 56 : 210) + 'px', '<b>' + K.esc(cc.value) + '</b><small>' + K.esc(cc.label || '') + '</small>'));
+      var box = S.add('mid', el('div', 'counter' + (cc.bad ? ' bad' : ''), 'top:' + (p.year === false ? TOP + 4 : TOP + 158) + 'px', '<b>' + K.esc(cc.value) + '</b><small>' + K.esc(cc.label || '') + '</small>'));
       S.anim(box, 'pop', tc, 0.45); if (K.parseNum(cc.value)) { S.anim(box.firstChild, 'count', tc, 1.2); S.sfx(tc, 'counter', 0.5); }
     }
-    if (p.compass !== false) S.add('mid', el('div', '', 'position:absolute;right:70px;bottom:60px;width:64px;height:86px', K.svg(64, 86, '<path d="M32 6 L50 56 L32 46 L14 56Z" fill="' + inkC + '"/><text x="32" y="84" text-anchor="middle" font-family="Khand" font-weight="700" font-size="26" fill="' + inkC + '">N</text>')));
+    if (p.compass !== false && !SH) S.add('mid', el('div', '', 'position:absolute;right:70px;bottom:60px;width:64px;height:86px', K.svg(64, 86, '<path d="M32 6 L50 56 L32 46 L14 56Z" fill="' + inkC + '"/><text x="32" y="84" text-anchor="middle" font-family="Khand" font-weight="700" font-size="26" fill="' + inkC + '">N</text>')));
 
     // ── per frame ──
     var glows = [].slice.call(gGl.querySelectorAll('[data-glow]'));

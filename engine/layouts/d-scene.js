@@ -268,7 +268,7 @@
   // ───────── screen overlays: title, labels, counter, notification cards ─────────
   function overlays(S, p, P) {
     if (p.title) {
-      var t = S.add('mid', el('div', 'k', 'position:absolute;left:96px;top:72px;max-width:1300px;font-size:84px;line-height:1;padding:16px 26px 8px;background:var(--deep);color:var(--ondeep);border-radius:6px', K.rich(p.title)));
+      var t = S.add('mid', el('div', 'k stt', 'position:absolute;left:96px;top:72px;max-width:1300px;font-size:84px;line-height:1;padding:16px 26px 8px;background:var(--deep);color:var(--ondeep);border-radius:6px', K.rich(p.title)));
       S.fit(t, 1300); S.anim(t, 'wipe', 0.1, 0.5);
       if (p.sub) { var s = S.add('mid', el('div', '', 'position:absolute;left:96px;top:190px;font:500 34px/1.3 var(--fb);color:var(--ondeep);background:rgba(0,0,0,.55);padding:8px 18px;border-radius:6px', K.rich(p.sub))); S.anim(s, 'rise', 0.4, 0.5, { dist: 20 }); }
     }

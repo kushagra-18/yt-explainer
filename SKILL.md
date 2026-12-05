@@ -18,6 +18,7 @@ the video folder, e.g. `cd ~/yt-explainers/videos/<slug> && yt plan`).
 | `explainer` (default) | 8-15 min | Blush & Navy, Khand, day sets, some data | groove | `references/script-craft.md` |
 | `horror` | 4-8 min | night sets, fog, flicker, serif titles (Crimson Pro), typewriter place/time stamps, no charts | dread drone + stingers | `references/story-craft.md` |
 | `whatif` | 4-8 min | dusk/night sets, deep indigo + amber | ambient pads | `references/story-craft.md` |
+| `docu` | 8-10 min | charcoal + deep red + yellow, night/dusk, `ruins`/`camp` sets, map-led (`@netmap` pins/arrows/zones) | lament (minor pads, sparse piano) | `references/script-craft.md` |
 
 ## Locked style (decided with the user; don't re-ask)
 - Hinglish in **Roman script**. Explainers: Think School tone. Stories: campfire storyteller tone (story-craft.md).
@@ -32,6 +33,10 @@ the video folder, e.g. `cd ~/yt-explainers/videos/<slug> && yt plan`).
   lines, questions and twists go on a live `@scene` as `title: "..."` with the cast reacting on the cue word
   (+ `labels` for the second line). `@statement` is a rare ≤ 5 s interrupt: max 1 per story video, 3 per
   explainer (`yt plan` warns). Highlighted words (`*x*`) must stay high-contrast (dark text on the bar).
+- **No one-word highlight bars, no plain black title cards** (user, Dec 2026: "AI looking"). One text style;
+  chapter/title cards ride on the next scene, blurred behind (`cardOverlay` genre flag, on in `docu`); titles on a
+  frosted blur. Keep one steady voice pace: no silent cards, scene gaps ≈ line gaps (`lead`/`tail` flags).
+  Tighten the script to hit the length; don't speed the voice up.
 - **English videos:** front matter `lang: en` → English narration, Sarvam `nachiket_en_ads` (`voice_en` in
   brand.json), "Part N" chapter chips, English end screen; set `nudge:` for the subscribe line. ≈ 148 words/min.
 - 1920x1080 30 fps. Deliver MP4 + SRT + upload pack.
@@ -58,7 +63,11 @@ the video folder, e.g. `cd ~/yt-explainers/videos/<slug> && yt plan`).
    on the wrong word, wrong logo. Fix, rerun `yt qa <times>` on what you changed. Don't show the user until clean.
 10. **Checkpoint 2:** `yt preview 0 60` → send `renders/preview.mp4`. Apply notes.
 11. `yt render` → `renders/<slug>.mp4` + `upload/`.
-12. Hand over: video path, `upload/UPLOAD.md`, `description.txt`, `captions.srt`, `assets/CREDITS.md`.
+12. **Thumbnails + titles for A/B (every long video, user Dec 2026):** add `thumbs:` (3 variants) to the front
+    matter and run `yt thumb` → `upload/thumb-1..3.jpg` + `upload/AB-TEST.md`. Each variant is a different IDEA
+    (e.g. real photo + payoff number · map + curiosity question · before/after map), with its own title that pays off
+    the same promise as its thumbnail. All 3 words-true and sourced. Look at all 3. (`yt thumb --help`; Shorts can't be A/B tested.)
+13. Hand over: video path, `upload/UPLOAD.md`, `description.txt`, `captions.srt`, `assets/CREDITS.md`.
 
 ## Network-growth videos (metro, rail, airport, freight corridor)
 Use the **yt-network** sub-skill (`subskills/yt-network/SKILL.md`, linked as `~/.claude/skills/yt-network`): `@netmap` (alias `@railmap`) draws an
@@ -80,6 +89,7 @@ original dark map from `nets/<name>.json`; `yt net new|coords|check|list`, `yt s
 | `yt preview [a] [b]` | render a slice with final audio |
 | `yt render` | full video + upload pack |
 | `yt pack` | rebuild upload/ only |
+| `yt thumb [n]` | 3 A/B thumbnails + titles from `thumbs:` → upload/thumb-N.jpg, AB-TEST.md |
 
 ## Token-saving rules
 - Don't read engine source to make a video. `references/video-format.md` has every layout + example.
