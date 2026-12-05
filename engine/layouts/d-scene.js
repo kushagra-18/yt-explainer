@@ -24,8 +24,10 @@
     var R = SE.build(name, { time: time, genre: genre(), P: P, seed: p.seed || (S.d.i + 3), opts: Object.assign({ sign: p.sign }, p.opts || {}) });
     var Wd = { R: R, layers: [], time: time, name: name, floor: R.floor, night: time === 'night', fx: {}, shakes: [], punches: [], darks: [] };
     var ww = o.loop ? WW * 2 : WW;
+    var zLayers = [];
     R.layers.forEach(function (L, i) {
       var inner = o.loop ? L.svg + '<g transform="translate(' + WW + ' 0)">' + L.svg + '</g>' : L.svg;
+      if (L.z) { zLayers.push({ z: L.z, svg: inner }); return; } // drawn inside the cast stage at that z (e.g. station pillars: in front of the train, behind people)
       var d = el('div', 'wl', 'left:' + (-OFF) + 'px;width:' + ww + 'px;transform-origin:' + (OFF + 960) + 'px 540px', K.svg(ww, 1080, (i === 0 ? R.lightDefs : '') + inner));
       if (L.d > 1) Wd.fgLayers = (Wd.fgLayers || []).concat([{ d: L.d, el: d }]);
       else { S.add('bg', d); Wd.layers.push({ d: L.d, el: d }); }
@@ -33,6 +35,8 @@
     // depth-1 stage for cast + vehicles (moves with the ground)
     Wd.stage = el('div', 'wl', 'left:' + (-OFF) + 'px;width:' + ww + 'px;transform-origin:' + (OFF + 960) + 'px 540px');
     S.add('bg', Wd.stage); Wd.layers.push({ d: 1, el: Wd.stage });
+    zLayers.forEach(function (Z) { Wd.stage.appendChild(el('div', '', 'position:absolute;left:0;top:0;width:' + ww + 'px;height:1080px;z-index:' + Z.z, K.svg(ww, 1080, Z.svg))); });
+    Wd.trackY = R.trackY;
     if (R.light) { var lg = el('div', 'wl lightL', 'left:' + (-OFF) + 'px;width:' + ww + 'px;transform-origin:' + (OFF + 960) + 'px 540px', K.svg(ww, 1080, R.lightDefs + (o.loop ? R.light + '<g transform="translate(' + WW + ' 0)">' + R.light + '</g>' : R.light))); S.add('bg', lg); Wd.layers.push({ d: 1, el: lg }); }
     (Wd.fgLayers || []).forEach(function (f) { S.add('bg', f.el); Wd.layers.push(f); });
     // dynamic parts
@@ -136,7 +140,8 @@
       var x0 = c.x !== undefined ? c.x : (n === 1 ? 960 : 420 + i * (1080 / Math.max(1, n - 1)));
       var look = Object.assign({ preset: c.preset || 'founder' }, c.look || {});
       if (!PE.PRESET[look.preset]) look.preset = 'founder';
-      var depth = K.clamp(c.depth || 0, 0, 1); // 0 = front, 1 = far back: smaller and higher up the ground
+      var inLane = c.depth === undefined && !c.y && (p.vehicles || []).some(function (v) { if (TRAIN[v.kind]) return false; var x1 = v.to === undefined ? v.x : v.to; return Math.min(v.x, x1) - 200 < x0 && x0 < Math.max(v.x, x1) + 200; });
+      var depth = K.clamp(inLane ? 0.3 : (c.depth || 0), 0, 1); // 0 = front, 1 = far back. Physics: nobody stands in a moving vehicle's lane -> verge
       var scale = (c.scale || (plain ? (p.title ? 0.9 : 1) : interior ? 0.88 : 0.66)) * PE.bodyScale(look) * (1 - depth * 0.62);
       var tone = c.tone || (look.preset === 'ghost-f' ? 'ghost' : look.preset === 'shadow' ? 'none' : '');
       var filt = tone === 'ghost' ? 'url(#tint-ghost)' : tone === 'shadow' || tone === 'silhouette' ? 'url(#tint-shadow)' : tone === 'none' || !tint ? '' : 'url(#' + tint + ')';
@@ -217,7 +222,8 @@
   }
 
   // ───────── vehicles inside a scene ─────────
-  var VSCALE = { scooter: 1.4, bike: 1.4, auto: 1.5, car: 1.5, truck: 1.6, bus: 1.5 };
+  var VSCALE = { scooter: 1.4, bike: 1.4, auto: 1.5, car: 1.5, truck: 1.6, bus: 1.5, local: 1.45, steam: 1.35 };
+  var TRAIN = { local: 1, steam: 1 };
   function litVehicle(node, Wd) { // body takes the scene's light; headlight beams stay bright
     var f = Wd.time === 'night' ? (genre() === 'horror' ? 'tint-horror' : 'tint-night') : Wd.time === 'dusk' ? 'tint-dusk' : '';
     if (f) [].forEach.call(node.querySelectorAll('.vbody'), function (b) { b.style.filter = 'url(#' + f + ')'; });
@@ -225,21 +231,37 @@
   function vehicles(S, p, Wd) {
     (p.vehicles || []).forEach(function (v, i) {
       var sc = v.scale || VSCALE[v.kind || 'car'] || 1.5, flip = v.flip || (v.to !== undefined && v.to < v.x);
-      var holder = el('div', '', 'position:absolute;left:0;top:0'); Wd.stage.appendChild(holder);
+      var holder = el('div', '', 'position:absolute;left:0;top:0;z-index:' + Math.round(51 - (v.depth !== undefined ? v.depth : TRAIN[v.kind] ? 0.6 : 0) * 40)); Wd.stage.appendChild(holder);  // front-lane traffic passes in front of people on the verge
       holder.innerHTML = K.svg(1, 1, '<g class="veh">' + SE.vehicle(v.kind || 'car', { color: v.color, accent: v.accent, label: v.label, night: Wd.night || Wd.time === 'dusk' }) + '</g>', 'overflow:visible;position:absolute;left:0;top:0');
       var g = holder.querySelector('.veh'), wheels = [].slice.call(holder.querySelectorAll('.whl'));
       litVehicle(holder, Wd);
+      if (flip) [].slice.call(holder.querySelectorAll('text')).forEach(function (t) { // keep labels readable on a vehicle driving left
+        var tx = parseFloat(t.getAttribute('x') || 0); t.setAttribute('transform', 'translate(' + (2 * tx) + ' 0) scale(-1 1) ' + (t.getAttribute('transform') || ''));
+      });
       var ats = Array.isArray(v.at) ? v.at : [v.at === undefined ? 0.3 : v.at];
       var t0 = ats[0] === null || ats[0] === undefined ? 0.3 : ats[0], t1 = ats[1] !== undefined && ats[1] !== null ? ats[1] : t0 + Math.abs((v.to || v.x) - v.x) / 700;
-      var y = v.y !== undefined ? v.y : Wd.floor - 40;
+      var y = v.y !== undefined ? v.y : TRAIN[v.kind] && Wd.trackY ? Wd.trackY : Wd.floor - 40;
+      var ease = TRAIN[v.kind] ? (v.ease || 'out') : 'io';
+      var posAt = function (lt) { var k = v.to === undefined ? 0 : K.E[ease](K.clamp((lt - t0) / Math.max(0.3, t1 - t0), 0, 1)); return K.lerp(v.x, v.to === undefined ? v.x : v.to, k); };
+      if (v.kind === 'steam') { // smoke puffs leave the chimney and hang in the air behind the engine
+        var sm = el('div', '', 'position:absolute;left:0;top:0;z-index:' + Math.round(52 - (v.depth || 0) * 40)); Wd.stage.appendChild(sm);
+        var NP = 16, cx = -38 * sc, cy = -300 * sc, dirn = flip ? -1 : 1;
+        sm.innerHTML = K.svg(WW, 1080, Array.from({ length: NP }, function () { return '<circle r="0" fill="' + (Wd.night ? '#8E8E96' : '#ECE8E0') + '"/>'; }).join(''), 'overflow:visible;position:absolute;left:0;top:0');
+        var puffs = [].slice.call(sm.querySelectorAll('circle'));
+        S.every(function (lt) { puffs.forEach(function (c, j) {
+          var ph = (lt * 0.7 + j / NP) % 1, te = lt - ph / 0.7, x0 = posAt(te) + OFF + cx * dirn;
+          c.setAttribute('cx', (x0 - dirn * ph * 90 + Math.sin(j * 3 + lt) * 10).toFixed(1)); c.setAttribute('cy', (y + cy - ph * 300).toFixed(1));
+          c.setAttribute('r', ((16 + ph * 70) * sc / 1.4).toFixed(1)); c.setAttribute('opacity', (te < t0 - 2 ? 0.25 : 0.8 * (1 - ph)).toFixed(2));
+        }); });
+      }
       S.every(function (lt) {
-        var k = v.to === undefined ? 0 : K.E.io(K.clamp((lt - t0) / Math.max(0.3, t1 - t0), 0, 1));
-        var x = K.lerp(v.x, v.to === undefined ? v.x : v.to, k) + OFF, dist = Math.abs(x - v.x - OFF);
+        var x = posAt(lt) + OFF, dist = Math.abs(x - v.x - OFF), k = v.to === undefined ? 0 : K.clamp((lt - t0) / Math.max(0.3, t1 - t0), 0, 1);
         var bob = Math.sin(lt * 23 + i) * (k > 0 && k < 1 ? 1.5 : 0);
         g.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + (y + bob).toFixed(1) + ') scale(' + (flip ? -sc : sc) + ' ' + sc + ')');
         wheels.forEach(function (w) { w.setAttribute('transform', 'rotate(' + (dist * 2.4 % 360).toFixed(1) + ' ' + w.getAttribute('data-x') + ' ' + w.getAttribute('data-y') + ')'); });
       });
-      if (v.to !== undefined) S.sfx(t0, v.kind === 'scooter' || v.kind === 'bike' ? 'engine' : 'carpass', 0.8);
+      if (v.to !== undefined) S.sfx(t0, TRAIN[v.kind] ? 'trainpass' : v.kind === 'scooter' || v.kind === 'bike' ? 'engine' : 'carpass', 0.8);
+      if (v.kind === 'steam') S.sfx(t0 - 0.3, 'whistle', 0.7); else if (v.kind === 'local' && v.horn !== false) S.sfx(t0, 'horn', 0.55);
     });
   }
 

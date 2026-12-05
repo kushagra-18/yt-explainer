@@ -30,3 +30,12 @@ Quick listen to anything: `yt say "Nykaa ki kahani"` → prints the wav path.
   A wrong one: add it to the `HI` dict in `engine/hinglish.py` (shared by all videos).
 - Each sentence is checked by whisper: if the heard word count is off by > 20 %, it's re-rolled automatically
   (up to 3 takes, best kept — you'll see `re-roll:` lines). Words whisper misses get interpolated timings.
+
+## Steady narration (user, Dec 2026: no speed-ups or volume jumps)
+Every sentence is time-stretched (pitch kept, ffmpeg atempo, max ±18 %) to `voice.rate` syllables/s and levelled
+to `voice.level_db` speech loudness (brand.json; aryaman at pace 1.2 ≈ 7.9 syl/s). Temperature 0.5 for steadier
+delivery. Changing these re-voices everything (they're in the cache key).
+## Check the Hindi before voicing
+`yt spoken` prints exactly what Sarvam receives for every line. Read all of it: a wrong Devanagari word
+(बाज for baj, बाघ for badh, टोपोन for topon) is a wrong word in the video. Fix → `HI` in hinglish.py (shared),
+names → `yt names pick "Kalyan=कल्याण"`, words that flip to English next to English words → add a comma or rephrase.

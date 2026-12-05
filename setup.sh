@@ -43,6 +43,7 @@ fi
 step "5/6 yt command + renderer"
 chmod +x "$K/bin/yt" "$K/setup.sh" "$K"/engine/*.sh
 mkdir -p "$HOME/.local/bin"; ln -sf "$K/bin/yt" "$HOME/.local/bin/yt" && ok "yt -> ~/.local/bin/yt"
+for sk in "$K"/subskills/*/; do n=$(basename "$sk"); [ -e "$HOME/.claude/skills/$n" ] || ln -s "${sk%/}" "$HOME/.claude/skills/$n"; done  # sub-skills (yt-network, ...)
 case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *)
   echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$HOME/.zshrc"; ok "added ~/.local/bin to PATH in ~/.zshrc (open a new terminal)";; esac
 npx -y hyperframes@0.8.162 --version >/dev/null 2>&1 && ok "hyperframes 0.8.162 cached" || echo "  (hyperframes will download on first render)"

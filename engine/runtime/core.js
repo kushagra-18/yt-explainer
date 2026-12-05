@@ -207,7 +207,7 @@
   // ───────── init / render ─────────
   function init(data, rootEl) {
     YT = data; P = data.P; W = data.W; H = data.H; root = rootEl;
-    G.P = P; G.THEME = data.theme || {}; G.GENRE = data.genre || 'explainer';
+    G.P = P; G.THEME = data.theme || {}; G.GENRE = data.genre || 'explainer'; G.LANG = data.lang || 'hi';
     var TH = G.THEME;
     if (TH.trans) AUTO = TH.trans;
     root.style.cssText += ';position:relative;overflow:hidden;width:' + W + 'px;height:' + H + 'px;background:' + P.bg;

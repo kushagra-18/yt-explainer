@@ -37,7 +37,7 @@ const desc = [
   'Chapters:',
   chapters,
   src.length ? '\nSources:\n' + src.map((s) => '- ' + s).join('\n') : '',
-  '\nThis video is for education, not investment advice.',
+  ((meta.genre || 'explainer') === 'explainer' ? '\nThis video is for education, not investment advice.' : (meta.genre === 'whatif' ? '\nA hypothetical story: the characters and future events are fiction; the research is real.' : '')),
   hashtags.length ? '\n' + hashtags.slice(0, 5).join(' ') : '',
 ].join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
 fs.writeFileSync(path.join(ROOT, 'upload/description.txt'), desc);
@@ -57,7 +57,7 @@ See description.txt (chapters + sources already inside).
 ${tags.join(', ')}
 
 ## Captions
-Upload captions.srt as "Hindi (Latin)" or "Hinglish" subtitles.
+Upload captions.srt as ${meta.lang === 'en' ? '"English"' : '"Hindi (Latin)" or "Hinglish"'} subtitles.
 
 ## End screen
 The last 20 s leave two video slots (left, right) and a subscribe circle (bottom centre). Add them in YouTube Studio > End screen.

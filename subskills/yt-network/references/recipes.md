@@ -1,0 +1,58 @@
+# Scene recipes for network videos
+
+All `@netmap` params: `K/engine/layouts/catalog.json` (netmap) and yt-explainer `references/video-format.md`.
+`@railmap` is an alias. Cue words (`at:`) must be words spoken in that scene (`yt plan` lists them).
+
+## Story beats → scenes (Mumbai local, approved Dec 2026)
+| beat | scene |
+|---|---|
+| Hook number (ridership) | `@scene set station` + `vehicles [{kind: local}]` + crowd cast + `count` + an `ac` label comparison |
+| "It began with one line" | `@netmap view [tight, wider] draw [{seg first, at: "train"}] train {steam: true} notes [{text: "34 km"}]` |
+| "How did it become N km?" | `@netmap view [city, "full"] upto: final year` (the whole network appears at once) + `areas` "North?" |
+| Opening day | `@scene station sign: "<old name>"` + `vehicles [{kind: steam}]` + `stamp {place, time}` |
+| Day-one facts | same set, train passing + `labels` (coaches, passengers…) on the words + `title` |
+| Each extension | `@netmap upto: <prev year> draw [{seg, at: "<year word>"}]` → year pill + ticker flip + labels |
+| Geography / why | `@netmap view island areas [...]` (land names, "Samundar" ×3) or `notes` |
+| Crisis that pushed growth | `@scene` (street/village) with worried cast + `stamp` year, then `@netmap grow [{st, at}]` catchments |
+| Technology change (electric, AC, metro) | `@netmap glow [{seg, at}]` (yellow pulse) + `notes {text: "1500 V DC", ac: true}` |
+| Closure | `@netmap cut [{seg, at}] years [{y, at}]` |
+| Population/ridership trend | one `@bars` (the only chart) |
+| New city / new zone | `@netmap areas [{text: "Navi Mumbai"}] notes [{text: "CIDCO, 1970"}]` then `@ride` (the old way: bus) |
+| Bridge / big link opens | `@netmap draw [{seg}] train {segs: [prev, new]} notes [{text: "Creek par pul"}]` |
+| Rapid phase | `@netmap view [a, b] viewAt [...] draw [3 segs on 3 year words]` |
+| Today | `@netmap view [core, full] upto: final count {value: "450 km", label: "150 stations"}` |
+| Cost of growth | `@scene station` crowd + `labels` capacity vs actual + `count {bad: true}` |
+| Insight | `@netmap upto: final grow [all big stations on the punch word] areas [{text: "<insight line>"}]` |
+| Outro | `@scene station time: dusk` + passing `local` + `title` |
+
+## Per network type
+**Metro (inland city).** `proj: geo`, `base.bg: "land"`, rivers as `rivers` strokes (Yamuna ~8-10 units),
+`water` rings for lakes, ridge/forest in `parks`. One colour per official line colour. Phases = DPR phases
+(Phase 1/2/3/4); a scene per phase with 2-4 `draw`s. Use `train {}` on the first line; `grow` around interchanges.
+
+**Airport.** `proj: xy` metres from the airport reference point. `base.smooth: false`, `base.areas` for the
+airport boundary/aprons. Lines: `rwy` (style runway, width 45-60), `twy` (taxiway), metro/rail link (metro).
+Terminals as `blocks` with years; `draw: [{block: "T2", at: "2008"}]` pops the building with a year pill.
+`train {segs: ["rwy1"], kind: "plane", ease: "lin", dur: 3}` = take-off roll. Views: `all`, `{x, y, span}`.
+Story: first strip → first terminal → runway 2 → new terminals → capacity numbers (passengers/yr, sourced).
+
+**Freight corridor / expressway (national).** `proj: india`, stations = junctions/cities (lat/lon),
+style `freight` (thick, double-rail look) or `road`. `states: [...]` to light up states the corridor crosses.
+`train {kind: "truck"}` for roads, `{kind: "train"}` for DFC. Views as `[lat, lon, span]` with span 4-15°.
+Story: congestion problem → plan/approval → sections opening by year → cargo/time savings (sourced).
+
+## Thumbnail (`yt thumb`)
+```yaml
+img:
+  train: commons:File:Mumbai suburban railway emu 3.JPG     # Public domain; yt assets prints the licence
+thumb: {photo: train, photo_pos: "46% 40%", kicker: "Mumbai Local", big1: "1 Train", big2: "450 km", sub: "Roz *62 lakh* log.|Yeh jaal bana kaise?", years: ["1853", "2024"], net: mumbai, map_view: core}
+```
+Pattern that works: kicker tag · white setup line · huge yellow payoff number · one short question ·
+year chips. Photo on the right half (front of the vehicle), dark map fading in on the left. LOOK and adjust
+`photo_pos` until the subject is fully visible and nothing overlaps the text.
+
+## QA checklist for map scenes
+- Labels: no two labels collide; notes don't cover a label or the moving marker's end point.
+- The year ticker shows the year being narrated; pills appear at the right terminal.
+- Camera ends with everything narrated in frame (no label cut at the top/bottom edge).
+- Dark map only; no light map scenes mixed in.

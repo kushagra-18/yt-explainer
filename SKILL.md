@@ -28,6 +28,12 @@ the video folder, e.g. `cd ~/yt-explainers/videos/<slug> && yt plan`).
   with a code-drawn cast acting in it. No stick figures, no AI images, no host.
 - **Few charts.** Charts/number cards ≤ 15 % of screen time in explainers, ≤ 10 % whatif, none in horror;
   never two in a row (`yt plan` enforces). Show things happening instead.
+- **No bare text slides.** A plain blue card with 2 lines for 5 s breaks concentration (user, Nov 2026). Punch
+  lines, questions and twists go on a live `@scene` as `title: "..."` with the cast reacting on the cue word
+  (+ `labels` for the second line). `@statement` is a rare ≤ 5 s interrupt: max 1 per story video, 3 per
+  explainer (`yt plan` warns). Highlighted words (`*x*`) must stay high-contrast (dark text on the bar).
+- **English videos:** front matter `lang: en` → English narration, Sarvam `nachiket_en_ads` (`voice_en` in
+  brand.json), "Part N" chapter chips, English end screen; set `nudge:` for the subscribe line. ≈ 148 words/min.
 - 1920x1080 30 fps. Deliver MP4 + SRT + upload pack.
 
 ## Workflow (two user checkpoints: script, 1-min preview)
@@ -54,6 +60,10 @@ the video folder, e.g. `cd ~/yt-explainers/videos/<slug> && yt plan`).
 11. `yt render` → `renders/<slug>.mp4` + `upload/`.
 12. Hand over: video path, `upload/UPLOAD.md`, `description.txt`, `captions.srt`, `assets/CREDITS.md`.
 
+## Network-growth videos (metro, rail, airport, freight corridor)
+Use the **yt-network** sub-skill (`subskills/yt-network/SKILL.md`, linked as `~/.claude/skills/yt-network`): `@netmap` (alias `@railmap`) draws an
+original dark map from `nets/<name>.json`; `yt net new|coords|check|list`, `yt spoken`, `yt thumb`.
+
 ## Commands
 | | |
 |---|---|
@@ -61,7 +71,9 @@ the video folder, e.g. `cd ~/yt-explainers/videos/<slug> && yt plan`).
 | `yt plan` | validate; scenes, times, spoken words per scene, story/chart share |
 | `yt build` | plan + index.html |
 | `yt names` / `yt names pick A=1 B=word` | pronunciation auditions / save to lexicon |
+| `yt spoken` | exact text the voice gets, per line: READ it all before `yt voice` |
 | `yt voice [ids]` | voiceover (cached) / re-roll ids |
+| `yt net …` / `yt thumb` | network maps / thumbnail from `thumb:` (yt-network sub-skill) |
 | `yt assets [--redo x] [--sheet]` | fetch `img:` images, cutouts, credits, contact sheet |
 | `yt qa [t ...]` | labelled snapshot sheets → qa/ (full frames in qa/snaps) |
 | `yt audio` | music + SFX + voice → .yt/mix.wav |

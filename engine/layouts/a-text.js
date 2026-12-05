@@ -90,7 +90,7 @@
     var n = S.add('bg', el('div', 'k', 'position:absolute;right:110px;top:150px;font-size:780px;line-height:.85;color:transparent;-webkit-text-stroke:5px ' + P.accent + ';opacity:.85', String(p.n).padStart(2, '0')));
     S.anim(n, 'right', 0, 0.8, { dist: 300 });
     if (window.GENRE === 'horror') n.style.webkitTextStroke = '3px ' + P.accent, n.style.opacity = '.35';
-    var lab = S.add('mid', K.chip((window.GENRE === 'explainer' ? 'Chapter ' : 'Bhaag ') + p.n, P.yellow, window.GENRE === 'horror' ? P.ink : P.ink, 'position:absolute;left:150px;top:330px;font-size:40px'));
+    var lab = S.add('mid', K.chip((window.GENRE === 'explainer' ? 'Chapter ' : window.LANG === 'en' ? 'Part ' : 'Bhaag ') + p.n, P.yellow, window.GENRE === 'horror' ? P.ink : P.ink, 'position:absolute;left:150px;top:330px;font-size:40px'));
     S.anim(lab, 'fade', 0.2, 0.35);
     var t = S.add('mid', el('div', 'k', 'position:absolute;left:150px;top:420px;width:1300px;font-size:' + (p.title.length > 28 ? 120 : 150) + 'px;color:' + P.onDeep, K.rich(p.title)));
     S.fit(t, 1300, 520);
@@ -132,7 +132,7 @@
   L('end', function (S, p, P) {
     S.el.style.background = P.deep;
     K.blob(S, 960, 1150, 520, P.accent);
-    var h = S.add('mid', el('div', 'k', 'position:absolute;left:0;width:1920px;top:80px;text-align:center;font-size:110px;color:' + P.onDeep, K.rich(p.title || { explainer: 'Agla case study *yahan* hai', horror: 'Agli kahani *yahan* hai', whatif: 'Agla sawaal *yahan* hai' }[window.GENRE] || 'Agla video *yahan* hai')));
+    var h = S.add('mid', el('div', 'k', 'position:absolute;left:0;width:1920px;top:80px;text-align:center;font-size:110px;color:' + P.onDeep, K.rich(p.title || (window.LANG === 'en' ? { explainer: 'Next case study *here*', horror: 'Next story *here*', whatif: 'Next question *here*' }[window.GENRE] : null) || { explainer: 'Agla case study *yahan* hai', horror: 'Agli kahani *yahan* hai', whatif: 'Agla sawaal *yahan* hai' }[window.GENRE] || 'Agla video *yahan* hai')));
     S.anim(h, 'wipe', 0.2, 0.6);
     [[150, 300], [1010, 300]].forEach(function (xy, i) {
       var b = S.add('mid', el('div', '', 'position:absolute;left:' + xy[0] + 'px;top:' + xy[1] + 'px;width:760px;height:428px;border:6px dashed rgba(255,248,242,.5);border-radius:18px;display:flex;align-items:center;justify-content:center;color:rgba(255,248,242,.6);font:600 32px var(--fb)', K.icon('play-circle', 'rgba(255,248,242,.6)', 90)));

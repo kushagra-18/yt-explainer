@@ -229,6 +229,40 @@ def carpass():
     return low(RNG.standard_normal(n), 900) * p * 1.6 + sweep(140, 90, 2.4) * p * 0.4
 
 
+def trainpass():  # rumble swell + wheel-over-rail-joint double clacks
+    d = 4.2
+    n = int(d * SR)
+    p = np.exp(-((np.linspace(-1, 1, n)) ** 2) * 3)
+    out = low(RNG.standard_normal(n), 260) * p * 1.4 + band(RNG.standard_normal(n), 300, 1200) * p * 0.25
+    clack = lambda: band(RNG.standard_normal(int(0.05 * SR)), 900, 4500) * env(int(0.05 * SR), 0.0005, 70)
+    t = 0.1
+    while t < d - 0.2:
+        g = float(np.exp(-((t / d * 2 - 1) ** 2) * 3))
+        place(out, clack(), t, 0.9 * g)
+        place(out, clack(), t + 0.11, 0.7 * g)
+        t += 0.42
+    return out
+
+
+def horn():  # EMU horn: two reedy tones
+    d = 1.3
+    t = t_(d)
+    n = len(t)
+    tone = sum(np.sign(np.sin(2 * np.pi * f * t)) * 0.3 + np.sin(2 * np.pi * f * t) for f in (370.0, 466.2))
+    e = np.minimum(1, t / 0.06) * np.minimum(1, (d - t) / 0.25)
+    return low(tone, 2400) * e * 0.5
+
+
+def whistle():  # steam whistle: breathy chord with a rising start
+    d = 1.6
+    t = t_(d)
+    glide = 1 - 0.06 * np.exp(-t * 8)
+    tone = sum(g * np.sin(2 * np.pi * f * glide * t) for f, g in ((880, 0.5), (1108.7, 0.4), (1318.5, 0.3)))
+    air = band(RNG.standard_normal(len(t)), 700, 2600) * 0.25
+    e = np.minimum(1, t / 0.08) * np.minimum(1, (d - t) / 0.35)
+    return (tone + air) * e * 0.6
+
+
 def whoosh_low():
     return whoosh(0.7, 80, 500)
 
@@ -276,7 +310,8 @@ SFX = {"pop": (pop, 0.32), "tick": (tick, 0.22), "thud": (thud, 0.5), "whoosh": 
        "ding": (ding, 0.22), "flip": (flip, 0.42), "paper": (paper, 0.45), "stamp": (stamp, 0.45), "scribble": (scribble, 0.22),
        "counter": (counter, 0.2), "riser": (riser, 0.25), "cash": (cash, 0.3), "impact": (impact, 0.55),
        "low": (low_whoosh, 0.3), "type": (typekey, 0.25), "thunder": (thunder, 0.6), "boom": (boom, 0.55), "stinger": (stinger, 0.5),
-       "heart": (heart, 0.55), "switch": (switch, 0.4), "carpass": (carpass, 0.35), "whoosh-low": (whoosh_low, 0.35)}
+       "heart": (heart, 0.55), "switch": (switch, 0.4), "carpass": (carpass, 0.35), "whoosh-low": (whoosh_low, 0.35),
+       "trainpass": (trainpass, 0.4), "horn": (horn, 0.3), "whistle": (whistle, 0.3)}
 
 
 def sfx_track():

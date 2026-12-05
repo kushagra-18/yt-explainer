@@ -165,6 +165,21 @@
     if (L.hair === 'veil') s += hair('veil', L.hairColor);
     s += '</g>';
     }
+    // laptop physics (user, Nov 2026: a prop never floats). Both hands free -> carried at the waist with both
+    // hands under it; one hand busy -> closed and tucked under the free arm; both busy -> set down against the leg.
+    if (o.prop === 'laptop') {
+      var free = function (A) { return Math.abs(A[0]) <= 22 && Math.abs(A[1]) <= 24; };
+      var fl = free(Pp.l), fr = free(Pp.r);
+      if (fl && fr) {
+        Pp = Object.assign({}, Pp, { l: [6, -18], r: [6, -18] });
+        s += '<g transform="translate(0 ' + (shY + 192) + ')"><rect x="-96" y="-76" width="192" height="112" rx="8" fill="#2B3A55"/><rect x="-86" y="-68" width="172" height="94" rx="4" fill="#9FD3F5"/><rect x="-114" y="32" width="228" height="16" rx="6" fill="#13293D"/></g>';
+      } else if (fl || fr) {
+        var sd = fl ? -1 : 1;
+        s += '<g transform="translate(' + (sd * (shX + 34)) + ' ' + (shY + 168) + ') rotate(' + (sd * 8) + ')"><rect x="-22" y="-96" width="44" height="192" rx="7" fill="#2B3A55"/><rect x="-14" y="-88" width="8" height="176" rx="3" fill="#9FD3F5" opacity=".55"/></g>';
+      } else {
+        s += '<g transform="translate(92 -18) rotate(-14)"><rect x="-17" y="-150" width="34" height="150" rx="6" fill="#2B3A55"/><rect x="-6" y="-142" width="5" height="134" rx="2" fill="#13293D"/></g>';
+      }
+    }
     // arms
     var sleeveLong = L.top !== 'tshirt';
     [-1, 1].forEach(function (side) {
@@ -173,7 +188,7 @@
       var c = chain(sx, sy, side, A[0], A[1], 112, 104);
       s += '<path d="M' + sx + ' ' + sy + ' L' + c.ex.toFixed(1) + ' ' + c.ey.toFixed(1) + '" stroke="' + arm + '" stroke-width="40" stroke-linecap="round" fill="none"/>';
       s += '<path d="M' + c.ex.toFixed(1) + ' ' + c.ey.toFixed(1) + ' L' + c.hx.toFixed(1) + ' ' + c.hy.toFixed(1) + '" stroke="' + (sleeveLong ? arm : skin) + '" stroke-width="' + (sleeveLong ? 36 : 30) + '" stroke-linecap="round" fill="none"/>';
-      var prop = side > 0 ? (o.prop || Pp.prop) : o.propL;
+      var prop = side > 0 ? (o.prop && o.prop !== 'laptop' ? o.prop : Pp.prop) : o.propL;  // laptop is drawn by the laptop physics above
       if (prop === 'phone') s += '<rect x="' + (c.hx - 22).toFixed(1) + '" y="' + (c.hy - 58).toFixed(1) + '" width="44" height="80" rx="8" fill="#1B1512"/><rect x="' + (c.hx - 17).toFixed(1) + '" y="' + (c.hy - 52).toFixed(1) + '" width="34" height="64" rx="4" fill="' + (L.accent || '#FFC233') + '"/>';
       if (prop === 'torch' && A[0] > 50) s += '<g transform="translate(' + c.hx.toFixed(1) + ' ' + c.hy.toFixed(1) + ') rotate(' + (A[0] - 90) * side + ')"><rect x="-10" y="-14" width="58" height="26" rx="6" fill="#2A2A2A"/><rect x="44" y="-18" width="14" height="34" rx="4" fill="#FFE9A8"/></g>';
       if (prop === 'cash') s += '<g transform="translate(' + c.hx.toFixed(1) + ' ' + (c.hy - 10).toFixed(1) + ') rotate(-12)"><rect x="-46" y="-26" width="92" height="50" rx="5" fill="#6BBF59"/><rect x="-40" y="-20" width="80" height="38" rx="3" fill="none" stroke="#3E8A33" stroke-width="3"/><circle r="10" fill="#3E8A33"/></g>';
@@ -181,7 +196,6 @@
       if (prop === 'sign' && o.sign) s += '<g transform="translate(' + c.hx.toFixed(1) + ' ' + (c.hy - 120).toFixed(1) + ')"><rect x="-4" y="40" width="8" height="90" fill="#7A5A3A"/><rect x="-110" y="-50" width="220" height="100" rx="8" fill="#FFF8F2" stroke="#13293D" stroke-width="5"/><text y="14" text-anchor="middle" font-family="Khand" font-weight="700" font-size="46" fill="#13293D">' + String(o.sign).replace(/</g, '') + '</text></g>';
       s += '<circle cx="' + c.hx.toFixed(1) + '" cy="' + c.hy.toFixed(1) + '" r="20" fill="' + skin + '"/>';
     });
-    if (o.prop === 'laptop') s += '<g transform="translate(0 ' + (shY + 150) + ')"><rect x="-90" y="-70" width="180" height="110" rx="8" fill="#2B3A55"/><rect x="-80" y="-62" width="160" height="92" rx="4" fill="#9FD3F5"/><rect x="-110" y="38" width="220" height="16" rx="6" fill="#13293D"/></g>';
     s += '</g>';
     return s;
   }

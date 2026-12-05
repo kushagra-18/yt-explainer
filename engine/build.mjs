@@ -76,7 +76,7 @@ const fm = md.match(/^---\n([\s\S]*?)\n---\n/);
 if (fm) { meta = yaml(fm[1]); md = md.slice(fm[0].length); }
 const GENRE = meta.genre || 'explainer';
 if (!BRAND.genres[GENRE]) { console.error(`genre "${GENRE}" unknown. Genres: ${Object.keys(BRAND.genres).join(', ')}`); process.exit(1); }
-const THEME = BRAND.genres[GENRE];
+const THEME = { ...BRAND.genres[GENRE], ...(meta.nudge ? { nudge: meta.nudge } : {}) };
 const P = Object.assign({}, BRAND.palette, THEME.palette, meta.accent ? { accent: meta.accent } : {});
 
 const scenes = []; const chapters = [];
@@ -202,7 +202,7 @@ function cue(s, spec, fallback) {
   if (typeof spec === 'number') return spec;
   const m = String(spec).match(/^(.+?)(?:#(\d+))?([+-]\d*\.?\d+)?$/);
   const word = norm(m[1]), nth = +(m[2] || 1), off = +(m[3] || 0);
-  const hits = s.words.filter((w) => w.w === word || w.w.startsWith(word) && word.length >= 4);
+  const hits = s.words.filter((w) => w.w === word || w.w.startsWith(word) && word.length >= 4 || w.w.includes(' ') && w.w.split(' ').includes(word));
   if (hits.length >= nth) return +(hits[nth - 1].t + off).toFixed(3);
   err(`scene @${s.layout} (line ${s.srcLine}): cue "${spec}" is not spoken in this scene. Spoken: ${s.words.map((w) => w.w).join(' ')}`);
   return fallback;
@@ -210,7 +210,7 @@ function cue(s, spec, fallback) {
 // resolve every `at:` in params (any depth) to seconds
 function resolve(s, v) {
   if (Array.isArray(v)) return v.map((x) => resolve(s, x));
-  if (v && typeof v === 'object') { const o = {}; for (const [k, x] of Object.entries(v)) o[k] = k === 'at' ? (Array.isArray(x) ? x.map((c) => cue(s, c, null)) : cue(s, x, null)) : resolve(s, x); return o; }
+  if (v && typeof v === 'object') { const o = {}; for (const [k, x] of Object.entries(v)) o[k] = (k === 'at' || k === 'viewAt') ? (Array.isArray(x) ? x.map((c) => cue(s, c, null)) : cue(s, x, null)) : resolve(s, x); return o; }
   return v;
 }
 for (const s of timeline) {
@@ -249,7 +249,28 @@ const ICONS = JSON.parse(fs.readFileSync(path.join(K, 'assets/icons/phosphor-fil
 const iconSet = {};
 JSON.stringify(timeline.map((s) => s.p)).replace(/"icon":"([a-z0-9-]+)"/g, (_, n) => { if (ICONS[n]) iconSet[n] = ICONS[n]; else err(`icon "${n}" does not exist. Search: grep <word> ${path.join(K, 'assets/icons/NAMES.txt')}`); });
 for (const n of ['play-circle', 'bell-ringing', 'arrow-right', 'user', 'storefront', 'currency-inr', 'chart-line-up', 'trophy', 'warning', 'check-circle', 'x-circle', 'lightning']) iconSet[n] = ICONS[n];
-const needMap = timeline.some((s) => s.layout === 'map');
+// network maps (@netmap / @railmap): <video>/nets/<name>.json, else K/assets/data/nets/<name>.json
+const NETS = {};
+for (const s of timeline.filter((s) => s.layout === 'netmap' || s.layout === 'railmap')) {
+  const name = s.p.net || 'mumbai';
+  if (!(name in NETS)) {
+    const f = [path.join(ROOT, 'nets', name + '.json'), path.join(K, 'assets/data/nets', name + '.json')].find((x) => fs.existsSync(x));
+    if (!f) { err(`scene @${s.layout} (line ${s.srcLine}): net "${name}" not found (nets/${name}.json or K/assets/data/nets/). Make one: yt net new ${name}`); NETS[name] = null; continue; }
+    try { NETS[name] = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { err(`${f}: bad JSON: ${e.message}`); NETS[name] = null; continue; }
+  }
+  const N = NETS[name]; if (!N) continue;
+  const segs = N.segs || {}, blocks = N.blocks || {}, st = N.st || {}, views = N.views || {};
+  for (const [id, sg] of Object.entries(segs)) for (const v of sg.via || []) { if (!(v in st)) err(`net ${name}: seg ${id} uses unknown station "${v}"`); else if (!Array.isArray(st[v])) err(`net ${name}: station "${v}" has no coordinates: yt net coords ${name} (or type [lat, lon, side])`); }
+  const p = s.p, bad = (what, id, known) => err(`scene @${s.layout} (line ${s.srcLine}): unknown ${what} "${id}". Known: ${Object.keys(known).join(', ')}`);
+  for (const d of p.draw || []) { const id = typeof d === 'string' ? d : d.seg || d.block; if (!segs[id] && !blocks[id]) bad('seg/block', id, { ...segs, ...blocks }); }
+  for (const id of p.show || []) if (!segs[id] && !blocks[id]) bad('seg/block', id, { ...segs, ...blocks });
+  for (const o of [...(p.cut || []), ...(p.glow || [])]) { const id = typeof o === 'string' ? o : o.seg; if (!segs[id]) bad('seg', id, segs); }
+  for (const t of [].concat(p.train || [])) for (const id of t.segs || [t.seg]) if (!segs[id]) bad('seg', id, segs);
+  for (const n of Array.isArray(p.labels) ? p.labels : []) if (!st[n]) bad('station', n, st);
+  for (const o of [...(p.notes || []), ...(p.grow || []), ...(p.areas || [])]) if (o.st && !st[o.st]) bad('station', o.st, st);
+  for (const v of [].concat(p.view || [])) if (typeof v === 'string' && v !== 'all' && !views[v]) bad('view', v, { all: 1, ...views });
+}
+const needMap = timeline.some((s) => s.layout === 'map') || Object.values(NETS).some((n) => n && n.proj === 'india');
 
 // ───────── outputs ─────────
 fs.mkdirSync(path.join(ROOT, '.yt'), { recursive: true });
@@ -282,8 +303,14 @@ const storyT = story.reduce((a, s) => a + s.dur, 0) || 1;
 const dataT = story.filter((s) => DATA.has(s.layout)).reduce((a, s) => a + s.dur, 0);
 if (dataT / storyT > BUDGET + 1e-9) warn(`charts/number cards are ${Math.round(dataT / storyT * 100)}% of screen time (budget for ${GENRE}: ${Math.round(BUDGET * 100)}%). Keep only the numbers that ARE the point; show the rest with @scene / @ride / @cash / @photo.`);
 for (let i = 1; i < story.length; i++) if (DATA.has(story[i].layout) && DATA.has(story[i - 1].layout)) err(`two data scenes in a row (lines ${story[i - 1].srcLine}, ${story[i].srcLine}): put a story scene between them or merge them`);
-for (let i = 1; i < story.length; i++) if (story[i].layout === story[i - 1].layout && !['scene', 'people'].includes(story[i].layout)) warn(`same layout twice in a row: @${story[i].layout} (lines ${story[i - 1].srcLine}, ${story[i].srcLine})`);
-const sceneShare = story.filter((s) => ['scene', 'people', 'ride', 'cash'].includes(s.layout)).reduce((a, s) => a + s.dur, 0) / storyT;
+for (let i = 1; i < story.length; i++) if (story[i].layout === story[i - 1].layout && !['scene', 'people', 'railmap', 'netmap'].includes(story[i].layout)) warn(`same layout twice in a row: @${story[i].layout} (lines ${story[i - 1].srcLine}, ${story[i].srcLine})`);
+// plain text cards (user decision, Nov 2026: a bare blue slide with 2 lines for 5 s breaks concentration).
+// Punch lines go on a live @scene (title + cast reacting); @statement only as a rare, short (<= 5 s) interrupt.
+const STMT_MAX = { explainer: 3, whatif: 1, horror: 1 }[GENRE] ?? 2;
+const stmts = story.filter((s) => s.layout === 'statement');
+if (stmts.length > STMT_MAX) warn(`${stmts.length} plain @statement cards (max ${STMT_MAX} for ${GENRE}): lines ${stmts.map((s) => s.srcLine).join(', ')} — put the line on a @scene as title: "..." with the cast acting it out`);
+for (const s of stmts) if (s.dur > 5.5) warn(`@statement on line ${s.srcLine} holds ${s.dur.toFixed(1)} s on a bare card (max ~5 s): move the line onto a @scene`);
+const sceneShare = story.filter((s) => ['scene', 'people', 'ride', 'cash', 'railmap', 'netmap'].includes(s.layout)).reduce((a, s) => a + s.dur, 0) / storyT;
 const long = timeline.filter((s) => !s.auto && s.dur > 16);
 if (long.length) warn(`${long.length} scene(s) longer than 16 s (pattern interrupt every ~8-15 s): lines ${long.map((s) => s.srcLine).join(', ')} — split the paragraph or add another @layout`);
 
@@ -300,7 +327,7 @@ const MAP = needMap ? fs.readFileSync(path.join(K, 'assets/data/india.json'), 'u
 function html(from, to, offset) {
   const sel = timeline.filter((s) => s.start < to + TRANS && s.start + s.dur > from - TRANS); // neighbours too: transitions straddle cuts
   const data = {
-    W: BRAND.video.width, H: BRAND.video.height, P, genre: GENRE, theme: THEME, total: to - from, offset,
+    W: BRAND.video.width, H: BRAND.video.height, P, genre: GENRE, lang: meta.lang || 'hi', theme: THEME, total: to - from, offset,
     nudge: nudge !== null && nudge >= from && nudge < to ? nudge : null, title: meta.title || '', channel: meta.channel || BRAND.channel.name || '',
     scenes: sel.map((s) => ({ layout: s.layout, start: +(s.start).toFixed(3), dur: +s.dur.toFixed(3), p: s.p, pops: s.pops, words: s.words.map((w) => [w.w, w.t, w.e]), speech: s.speech, i: timeline.indexOf(s) })),
   };
@@ -325,6 +352,7 @@ ${fs.readFileSync(path.join(ENGINE, 'runtime', 'style.css'), 'utf8')}
 window.YT = ${JSON.stringify(data)};
 window.YT_ICONS = ${JSON.stringify(iconSet)};
 window.YT_MAP = ${MAP};
+window.YT_NETS = ${JSON.stringify(Object.fromEntries(Object.entries(NETS).filter(([k]) => sel.some((x) => (x.layout === 'netmap' || x.layout === 'railmap') && (x.p.net || 'mumbai') === k))))};
 ${RT}
 ${LAY}
 (function () {

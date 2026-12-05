@@ -20,6 +20,7 @@ import json
 import os
 import re
 import subprocess
+import tempfile
 import sys
 import urllib.request
 from pathlib import Path
@@ -42,6 +43,15 @@ PAUSE = {".": 0.24, "?": 0.3, "!": 0.24, "।": 0.24}
 def meta():
     p = ROOT / ".yt" / "meta.json"
     return json.loads(p.read_text()) if p.exists() else {}
+
+
+if meta().get("lang") == "en":  # front matter `lang: en`: English narration via Sarvam en-IN
+    V.update({k: v for k, v in BRAND.get("voice_en", {}).items() if not k.startswith("_")})
+    V["speaker"] = meta().get("speaker") or V["speaker"]
+    H.LANG = "en"
+    V["rate"] = BRAND.get("voice_en", {}).get("rate")  # syllable rate is per language; unset = no tempo levelling
+    if (WHISPER_MODEL.parent / "ggml-small.en.bin").exists():
+        WHISPER_MODEL = WHISPER_MODEL.parent / "ggml-small.en.bin"
 
 
 def tts(text, temperature=None):
@@ -95,6 +105,57 @@ def trim(x, sr, floor_db=-40.0):
     f = int(0.006 * sr)
     y[:f] *= np.linspace(0, 1, f)
     y[-f:] *= np.linspace(1, 0, f)
+    return y
+
+
+# ── steady narration (user, Dec 2026: no speed-ups or volume jumps between sentences) ──
+def syllables_of(words):
+    n = 0
+    for w in words:
+        if re.search(r"[\u0900-\u097F]", w):
+            k = len(re.findall(r"[\u0905-\u0914]", w)) + sum(1 for c in re.findall(r"[\u0915-\u0939\u0958-\u095F]\u093C?(\u094D)?", w) if not c)
+            n += max(1, k)
+        else:
+            n += max(1, len(re.findall(r"[aeiouy]+", w.lower())))
+    return n
+
+
+def active(y, sr, floor_db=-35.0):
+    """(speech seconds, speech RMS dBFS) over 20 ms frames within floor_db of the loudest frame."""
+    n = int(0.02 * sr); fr = len(y) // n
+    if fr < 2:
+        return len(y) / sr, -60.0
+    rms = np.sqrt(np.mean(y[: fr * n].reshape(fr, n) ** 2, axis=1) + 1e-12)
+    on = 20 * np.log10(rms / rms.max()) > floor_db
+    return max(0.05, on.sum() * 0.02), float(20 * np.log10(np.sqrt(np.mean(rms[on] ** 2)) + 1e-12))
+
+
+def stretch(y, sr, factor):
+    """Pitch-preserving tempo change (factor > 1 = faster) via ffmpeg atempo."""
+    if abs(factor - 1) < 0.03:
+        return y
+    tmp = Path(tempfile.mkdtemp())
+    a, b = tmp / "a.wav", tmp / "b.wav"
+    sf.write(a, y, sr)
+    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(a), "-filter:a", f"atempo={factor:.4f}", "-ar", str(sr), str(b)], check=True)
+    z, _ = sf.read(b)
+    return z if z.ndim == 1 else z.mean(axis=1)
+
+
+def steady(y, sr, words):
+    """Same speed and loudness for every sentence: tempo to V['rate'] syl/s, speech level to V['level_db']."""
+    rate = V.get("rate")
+    if rate:
+        dur, _ = active(y, sr)
+        f = min(1.18, max(0.85, rate / (syllables_of(words) / dur)))
+        y = stretch(y, sr, f)
+    lvl = V.get("level_db")
+    if lvl is not None:
+        _, db = active(y, sr)
+        y = y * 10 ** ((lvl - db) / 20)
+        pk = np.max(np.abs(y)) + 1e-9
+        if pk > 0.95:  # soft limiter: keep the level, round off the peaks
+            y = np.tanh(y / 0.95 * 1.2) / np.tanh(1.2) * 0.95
     return y
 
 
@@ -166,7 +227,7 @@ def whisper(wav):
     tmp = wav.with_suffix(".16k.wav")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(wav), "-ar", "16000", "-ac", "1", str(tmp)], check=True)
     base = wav.with_suffix(".wh")
-    subprocess.run(["whisper-cli", "-m", str(WHISPER_MODEL), "-l", "hi", "-f", str(tmp), "-ojf", "-of", str(base), "-ml", "1", "-sow", "-np"],
+    subprocess.run(["whisper-cli", "-m", str(WHISPER_MODEL), "-l", "en" if H.LANG == "en" else "hi", "-f", str(tmp), "-ojf", "-of", str(base), "-ml", "1", "-sow", "-np"],
                    check=True, capture_output=True)
     d = json.loads(Path(str(base) + ".json").read_text())
     tmp.unlink(missing_ok=True); Path(str(base) + ".json").unlink(missing_ok=True)
@@ -219,7 +280,7 @@ def take(text, lex, force=False):
     if cur:
         sents.append(cur)
     spoken = " ".join(w for t in toks for w in t["tts"])
-    key = hashlib.sha1(json.dumps([spoken, V["speaker"], V["model"], V["pace"], 3]).encode()).hexdigest()[:16]
+    key = hashlib.sha1(json.dumps([spoken, V["speaker"], V["model"], V["pace"], 3, V.get("temperature"), V.get("rate"), V.get("level_db")] + ([V["language"]] if V["language"] != "hi-IN" else [])).encode()).hexdigest()[:16]
     CACHE.mkdir(parents=True, exist_ok=True)
     wav, js = CACHE / f"{key}.wav", CACHE / f"{key}.json"
     if wav.exists() and js.exists() and not force:
@@ -229,8 +290,8 @@ def take(text, lex, force=False):
         tw = [w for t in sent for w in t["tts"]]
         best = None
         for attempt in range(3):
-            x, sr = tts(" ".join(tw), temperature=None if attempt == 0 else 0.45 + 0.1 * attempt)
-            y = trim(x, sr)
+            x, sr = tts(" ".join(tw), temperature=None if attempt == 0 else 0.4 + 0.1 * attempt)
+            y = steady(trim(x, sr), sr, tw)
             tmp = CACHE / f"{key}.s{si}.wav"
             sf.write(tmp, y, SR)
             heard = whisper(tmp)
@@ -258,7 +319,8 @@ def take(text, lex, force=False):
             parts.append(np.zeros(int(gap * SR)))
             t0 += gap
     y = np.concatenate(parts)
-    y = y / (np.max(np.abs(y)) + 1e-9) * 0.89
+    if V.get("level_db") is None:
+        y = y / (np.max(np.abs(y)) + 1e-9) * 0.89
     sf.write(wav, y, SR)
     js.write_text(json.dumps({"text": text, "tts": spoken, "dur": round(len(y) / SR, 3), "words": words}, ensure_ascii=False))
     return key
@@ -374,6 +436,11 @@ if __name__ == "__main__":
         pick(a[2:]) if a[1:2] == ["pick"] else names()
     elif a[:1] == ["pick"]:
         pick(a[1:])
+    elif a[:1] == ["spoken"]:  # what Sarvam will receive for every line: read it all before voicing
+        lex = meta().get("say") or {}
+        for L in json.loads((ROOT / ".yt" / "lines.json").read_text()):
+            toks = H.tokens(L["text"], lex)
+            print(f"{L['id']:>3} | " + " ".join(w for t in toks for w in t["tts"]))
     elif a[:1] == ["say"]:
         k = take(" ".join(a[1:]), meta().get("say") or {}, force=True)
         print(CACHE / f"{k}.wav")

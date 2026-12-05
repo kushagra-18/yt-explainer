@@ -397,9 +397,6 @@
     back += hills(D, 650, 30, 3.3, '#7D8796', 0.06);
     back += treeline(D, 700, 4, '#3E4A48', 0.12, 40);
     for (var i = 0; i < 9; i++) back += building(D, i * 290 + D.r(i) * 80, 700, 90, 70 + D.r(i) * 90, 0.12, { tank: true });
-    // track below the platform (in front)
-    mid += rect(0, 700, WW, 60, D.c('#6F655C', 0.6)) + rect(0, 712, WW, 6, D.c('#A9A39A', 0.6)) + rect(0, 740, WW, 6, D.c('#A9A39A', 0.6));
-    for (var s = 0; s < WW; s += 40) mid += rect(s, 708, 18, 46, D.c('#4E4238', 0.6));
     // platform roof + pillars
     var roof = D.c('#7C2F2A', 1), pil = D.c('#3B4C5C', 1);
     near += rect(0, 120, WW, 40, roof) + path('M0 160 L' + WW + ' 160 L' + WW + ' 190 L0 190Z', D.c('#5D221E', 1));
@@ -407,11 +404,15 @@
     for (var q = 400; q < WW; q += 960) { near += rect(q - 3, 190, 6, 50, pil) + rect(q - 30, 240, 60, 52, D.c('#EDE6D6', 1), ' rx="6"') + circ(q, 266, 20, 'none', ' stroke="' + D.c('#222', 1) + '" stroke-width="3"') + line(q, 266, q, 252, D.c('#222', 1), 3) + line(q, 266, q + 10, 270, D.c('#222', 1), 3); }
     if (D.night) for (var g = 400; g < WW; g += 480) { near += rect(g - 60, 196, 120, 10, '#F4FBF6', ' class="dyn-flick" data-s="' + g + '"'); glow += '<path class="dyn-flick" data-s="' + g + '" d="M' + (g - 60) + ' 206 L' + (g + 60) + ' 206 L' + (g + 260) + ' ' + floor + ' L' + (g - 260) + ' ' + floor + 'Z" fill="url(#cone)"/>'; }
     // station board
-    near += rect(980, 320, 440, 110, D.c('#E9C232', 1), ' rx="6"') + rect(980, 320, 440, 110, 'none', ' stroke="' + D.c('#222', 1) + '" stroke-width="6" rx="6"') + '<text x="1200" y="395" text-anchor="middle" font-family="Khand" font-weight="700" font-size="64" fill="' + D.c('#1B1B1B', 1) + '">' + esc(o.sign || 'BHANGARH').toUpperCase() + '</text>' + rect(1060, 430, 6, 60, pil) + rect(1334, 430, 6, 60, pil);
-    // bench
-    near += rect(1700, floor - 100, 280, 18, D.c('#5E4A36', 1)) + rect(1700, floor - 150, 280, 14, D.c('#5E4A36', 1)) + rect(1716, floor - 84, 12, 84, pil) + rect(1952, floor - 84, 12, 84, pil);
-    near += rect(0, floor, WW, H - floor, D.c('#9A938A', 1)) + rect(0, floor, WW, 16, D.c('#E5C33A', 1));
-    return { floor: floor + 60, layers: [{ d: 0, svg: sky(D, { moon: false }) }, { d: 0.15, svg: back }, { d: 0.5, svg: mid }, { d: 1, svg: near }], light: glow };
+    near += rect(1100, 190, 6, 40, pil) + rect(1294, 190, 6, 40, pil) + rect(980, 230, 440, 100, D.c('#E9C232', 1), ' rx="6"') + rect(980, 230, 440, 100, 'none', ' stroke="' + D.c('#222', 1) + '" stroke-width="6" rx="6"') + '<text x="1200" y="300" text-anchor="middle" font-family="Khand" font-weight="700" font-size="64" fill="' + D.c('#1B1B1B', 1) + '">' + esc(o.sign || 'BHANGARH').toUpperCase() + '</text>';
+    // track bed between the far wall and the platform edge (trains run here at y = 845)
+    var bed = rect(0, 706, WW, 70, D.c('#B9AE9E', 0.35)) + rect(0, 700, WW, 10, D.c('#8C8170', 0.35));
+    for (var wl = 0; wl < WW; wl += 220) bed += rect(wl, 676, 10, 30, D.c('#8C8170', 0.35));
+    bed += rect(0, 772, WW, 88, D.c('#6F655C', 1));
+    for (var sl = 0; sl < WW; sl += 46) bed += rect(sl, 826, 26, 22, D.c('#4E4238', 1));
+    bed += rect(0, 836, WW, 9, D.c('#B9B4AA', 1)) + rect(0, 800, WW, 6, D.c('#9C978F', 1));
+    var plat = rect(0, floor, WW, H - floor, D.c('#9A938A', 1)) + rect(0, floor, WW, 16, D.c('#E5C33A', 1)) + rect(0, floor - 14, WW, 14, D.c('#77706A', 1));
+    return { floor: floor + 60, trackY: 845, layers: [{ d: 0, svg: sky(D, { moon: false }) }, { d: 0.15, svg: back }, { d: 0.5, svg: mid }, { d: 1, svg: bed + plat }, { d: 1, z: 36, svg: near }], light: glow };
   };
 
   SETS.office = function (D, o) {
@@ -488,6 +489,70 @@
       for (var i = 0; i < 6; i++) s += rect(-240 + i * 78, -226, 62, 76, '#1A222C', ' rx="6"');
       s += rect(214, -226, 40, 110, '#1A222C', ' rx="6"') + rect(250, -70, 12, 14, '#FFE9A8');
       return defs + beam(262, -62, 560) + '<g class="vbody">' + s + '</g>';
+    }
+    if (kind === 'local') { // Mumbai EMU local: front cab at x=0, coaches run left; open doors with commuters
+      var cars = o.cars || 4, CL = 560, up = o.accent || '#EFE3C2', lo = c || '#8E2433', yl = '#E9B824';
+      var skins = ['#8D5A3B', '#B07A52', '#6E452C', '#C28E64'], shirts = ['#3A6EA5', '#E07A3F', '#F3F0E8', '#5B8C5A', '#C94A4A', '#2F3B48', '#8E6BBF'];
+      for (var ci = 0; ci < cars; ci++) {
+        var x1 = -ci * CL - 4, x0 = x1 - 552, cs = '';
+        cs += rect(x0 + 20, -44, 512, 16, '#2B2B2E') + rect(x0 + 190, -46, 130, 28, '#3A3A3E', ' rx="4"');
+        [x0 + 92, x0 + 460].forEach(function (bx) { cs += rect(bx - 66, -36, 132, 16, '#333336', ' rx="4"'); });
+        cs += rect(x0 + 6, -280, 540, 22, '#A3A8AE', ' rx="10"');
+        cs += rect(x0, -266, 552, 226, up, ' rx="12"') + rect(x0, -134, 552, 94, lo) + rect(x0, -140, 552, 9, yl) + rect(x0, -54, 552, 14, shade(lo, 0.7));
+        var doors = [x0 + 110, x0 + 276, x0 + 442];
+        var segs = [[x0 + 14, doors[0] - 40], [doors[0] + 40, doors[1] - 40], [doors[1] + 40, doors[2] - 40], [doors[2] + 40, x0 + 538]];
+        segs.forEach(function (sg, si) {
+          var wn = Math.max(1, Math.floor((sg[1] - sg[0] + 10) / 54));
+          for (var wi = 0; wi < wn; wi++) {
+            var wx = sg[0] + wi * ((sg[1] - sg[0] - 42) / Math.max(1, wn - 1 || 1)); if (wn === 1) wx = (sg[0] + sg[1]) / 2 - 21;
+            cs += rect(wx, -232, 42, 60, '#2C3640', ' rx="5"');
+            cs += circ(wx + 12, -184, 9, '#1A1F25') + circ(wx + 30, -188, 9, '#1A1F25') + rect(wx + 2, -182, 38, 10, '#1A1F25');
+            cs += rect(wx, -212, 42, 3, up) + rect(wx, -194, 42, 3, up);
+          }
+        });
+        doors.forEach(function (dx, di) {
+          var sd = ci * 7 + di * 3;
+          cs += rect(dx - 34, -244, 68, 196, '#46505B', ' rx="4"') + rect(dx - 34, -244, 68, 10, '#2C333B');
+          for (var pi = 0; pi < 3; pi++) { var px = dx - 18 + pi * 18, sk = skins[(sd + pi) % 4], sh = shirts[(sd + pi * 2) % 7]; cs += rect(px - 11, -196, 22, 92, sh, ' rx="8"') + circ(px, -210, 11, sk) + path('M' + (px - 11) + ' -214 Q' + px + ' -230 ' + (px + 11) + ' -214Z', '#1A1A1A'); }
+          // one commuter hangs out of the door, hand on the grab pole
+          var hx = dx + 30, sk2 = skins[(sd + 1) % 4], sh2 = shirts[(sd + 4) % 7];
+          cs += line(dx + 32, -238, dx + 32, -60, '#C9CDD2', 5);
+          cs += path('M' + (hx - 4) + ' -190 L' + (hx + 20) + ' -186 L' + (hx + 16) + ' -110 L' + (hx - 6) + ' -112Z', sh2) + circ(hx + 12, -204, 12, sk2) + path('M' + hx + ' -208 Q' + (hx + 12) + ' -224 ' + (hx + 24) + ' -208Z', '#1A1A1A');
+          cs += line(hx + 4, -184, dx + 32, -222, sh2, 8) + line(hx + 2, -112, hx + 6, -66, '#2F3B48', 9) + line(hx + 14, -112, hx + 22, -70, '#2F3B48', 9);
+        });
+        if (ci === 0) { // cab nose
+          cs += path('M' + (x1 - 30) + ' -266 Q' + (x1 + 14) + ' -262 ' + (x1 + 18) + ' -200 L' + (x1 + 20) + ' -54 L' + (x1 - 30) + ' -54Z', up);
+          cs += path('M' + (x1 - 30) + ' -134 L' + (x1 + 20) + ' -134 L' + (x1 + 20) + ' -54 L' + (x1 - 30) + ' -54Z', lo) + rect(x1 - 30, -140, 50, 9, yl);
+          cs += path('M' + (x1 - 22) + ' -246 Q' + (x1 + 6) + ' -244 ' + (x1 + 12) + ' -196 L' + (x1 + 12) + ' -168 L' + (x1 - 22) + ' -168Z', '#1F2A36');
+          cs += circ(x1 + 12, -100, 8, '#FFE9A8') + rect(x1 - 190, -262, 150, 26, '#141414', ' rx="4"');
+          cs += '<text x="' + (x1 - 115) + '" y="-242" text-anchor="middle" font-family="Khand" font-weight="700" font-size="20" fill="#FF9F1C">' + esc(o.label || 'CHURCHGATE').toUpperCase() + '</text>';
+        }
+        if (ci === Math.min(1, cars - 1)) { var pc = x0 + 276; cs += line(pc - 40, -280, pc, -330, '#3A3A3E', 5) + line(pc + 40, -280, pc, -330, '#3A3A3E', 5) + rect(pc - 46, -336, 92, 7, '#3A3A3E'); }
+        s += cs;
+        [x0 + 58, x0 + 126, x0 + 426, x0 + 494].forEach(function (wx) { s += wheel(wx, 18, '#7D8287'); });
+      }
+      return defs + beam(24, -100, 640) + '<g class="vbody">' + s + '</g>';
+    }
+    if (kind === 'steam') { // 1850s steam engine + tender + wooden carriages, front at x=0
+      c = c || '#2E5A3E'; var brass = '#C9A13B', cars2 = o.cars || 4;
+      s += rect(-350, -100, 348, 26, '#222') + rect(-16, -82, 26, 30, '#B0302A');
+      s += rect(-262, -186, 248, 82, c, ' rx="34"') + rect(-44, -190, 34, 90, '#232323', ' rx="10"');
+      [-210, -150, -90].forEach(function (bx) { s += rect(bx, -186, 7, 82, brass); });
+      s += rect(-50, -282, 24, 96, '#232323') + path('M-62 -296 L-14 -296 L-24 -280 L-52 -280Z', '#232323') + rect(-60, -300, 44, 8, brass);
+      s += path('M-176 -186 Q-160 -222 -144 -186Z', brass) + rect(-118, -200, 12, 16, brass);
+      s += rect(-350, -246, 92, 150, shade(c, 0.8), ' rx="6"') + rect(-360, -254, 112, 12, '#232323') + rect(-326, -226, 44, 38, '#1A222C', ' rx="4"');
+      s += rect(-530, -186, 166, 112, '#3A2A20', ' rx="6"') + path('M-526 -186 Q-480 -214 -440 -196 Q-400 -218 -368 -186Z', '#1B1B1B') + rect(-530, -100, 166, 14, '#222');
+      for (var k2 = 0; k2 < cars2; k2++) {
+        var a1 = -548 - k2 * 290, a0 = a1 - 270, ws = '#6E3F25';
+        s += rect(a0 + 10, -88, 250, 16, '#222') + rect(a0, -214, 270, 132, ws, ' rx="8"') + path('M' + (a0 - 6) + ' -212 Q' + (a0 + 135) + ' -250 ' + (a1 + 6) + ' -212Z', '#3F2618');
+        for (var w2 = 0; w2 < 4; w2++) { var wx2 = a0 + 22 + w2 * 64; s += rect(wx2, -192, 38, 44, '#E8D8A8', ' rx="5"') + circ(wx2 + 19, -164, 10, '#3B2A20') + rect(wx2 + 9, -158, 20, 10, '#3B2A20'); if (w2 < 3) s += rect(wx2 + 48, -200, 4, 110, shade(ws, 0.7)); }
+        s += rect(a0, -132, 270, 6, brass);
+        s += wheel(a0 + 58, 24, '#8A8F94') + wheel(a1 - 58, 24, '#8A8F94');
+        s += rect(a1 - 2, -112, 22, 8, '#222');
+      }
+      s += wheel(-470, 24, '#8A8F94') + wheel(-410, 24, '#8A8F94');
+      s += wheel(-312, 28, '#8A8F94') + wheel(-196, 46, '#A33A2E') + wheel(-60, 28, '#8A8F94') + line(-196, -46, -60, -28, '#9DA3A8', 6);
+      return defs + beam(14, -150, 520) + '<g class="vbody">' + s + '</g>';
     }
     // car (sedan)
     c = c || '#E6E1D6';

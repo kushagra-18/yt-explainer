@@ -34,8 +34,11 @@
   "speaker": "aryaman_hi_ads",
   "model": "bulbul:v4-flash",
   "pace": 1.2,
-  "temperature": 0.6,
-  "language": "hi-IN"
+  "temperature": 0.5,
+  "language": "hi-IN",
+  "rate": 7.9,
+  "level_db": -16.0,
+  "_steady": "rate = target syllables/s per sentence (time-stretched with pitch kept, max +-18%); level_db = speech loudness per sentence. Measured: aryaman at pace 1.2 ~= 7.9 syl/s."
  },
  "video": {
   "width": 1920,
@@ -149,5 +152,10 @@
    "nudge": "har hafte ek naya sawaal",
    "music": "wonder"
   }
+ },
+ "voice_en": {
+  "_note": "used when front matter has lang: en (user picked Nov 2026)",
+  "speaker": "nachiket_en_ads",
+  "language": "en-IN"
  }
 }

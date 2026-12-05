@@ -21,9 +21,16 @@ from pathlib import Path
 K = Path(__file__).resolve().parent.parent
 DATA = K / "assets" / "data"
 CACHE = Path(os.environ.get("YT_CACHE", Path.home() / "yt-explainers" / ".cache"))
+LANG = "hi"  # "en" (front matter `lang: en`): English narration, words passed to en-IN TTS as written
 
 # ── common Hindi words in Roman spelling -> Devanagari (checked by hand; beats the transliteration API) ──
 HI = {
+    # Mumbai local fixes (user, Dec 2026): these came out wrong from transliteration
+    "baj": "बज", "bajkar": "बजकर", "baje": "बजे", "topon": "तोपों", "top": "तोप", "badh": "बढ़", "badhe": "बढ़े", "badhti": "बढ़ती", "badhte": "बढ़ते",
+    "lakeer": "लकीर", "lakeeren": "लकीरें", "phaila": "फैला", "phaile": "फैले", "log": "लोग", "logon": "लोगों", "hisson": "हिस्सों", "hissa": "हिस्सा", "hisse": "हिस्से",
+    "kehlayi": "कहलाई", "kehlaya": "कहलाया", "kehlate": "कहलाते", "bhaap": "भाप", "band": "बंद", "basta": "बसता", "basti": "बसती", "baste": "बसते",
+    "basa": "बसा", "basi": "बसी", "bhaage": "भागे", "bhaaga": "भागा", "bhaagi": "भागी", "hon": "हों",
+    "naksha": "नक़्शा", "nakshe": "नक़्शे", "bante": "बनते", "banta": "बनता", "banti": "बनती", "samundar": "समुंदर", "jaate": "जाते", "aate": "आते",
     "hai": "है", "hain": "हैं", "tha": "था", "thi": "थी", "the": "थे", "thin": "थीं", "ho": "हो", "hoga": "होगा", "hogi": "होगी", "honge": "होंगे",
     "hota": "होता", "hoti": "होती", "hote": "होते", "hua": "हुआ", "hui": "हुई", "hue": "हुए", "huye": "हुए", "reh": "रह", "rah": "रह", "rehta": "रहता", "rehti": "रहती", "rehte": "रहते", "rehna": "रहना", "rehne": "रहने", "rahta": "रहता", "rahti": "रहती", "rahte": "रहते", "rahna": "रहना", "rahne": "रहने", "raha": "रहा", "rahi": "रही", "rahe": "रहे",
     "ka": "का", "ki": "की", "ke": "के", "ko": "को", "se": "से", "me": "में", "mein": "में", "main": "मैं", "mai": "मैं", "par": "पर", "pe": "पे", "tak": "तक",
@@ -347,7 +354,9 @@ def tokens(text, extra_lex=None, online=True):
         nxt = raw[i + 1] if i + 1 < len(raw) else ""
         t = {"w": w, "core": core, "post": post}
         low = core.lower()
-        if low in lex:
+        if LANG == "en":  # English video: lexicon spellings only; Sarvam en-IN reads digits, %, $ and years itself
+            t.update(lang="lex" if low in lex else "en", tts=lex[low].split() if low in lex else ([core.replace("%", " percent")] if core else []))
+        elif low in lex:
             t.update(lang="lex", tts=lex[low].split())
         elif re.match(r"^(FY|H|Q)\d{1,4}$", core, re.I):  # FY24 -> "FY twenty four", Q3 -> "Q three" (how Indian business media says it)
             m = re.match(r"^([A-Za-z]+)(\d+)$", core)

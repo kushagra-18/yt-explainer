@@ -66,6 +66,13 @@ Unknown word → `yt plan` prints the scene's spoken words. Without `at`, items 
   is a `@scene` / `@ride` / `@cash`.
 - Story scenes (`@scene`, `@ride`, `@cash`) should carry most of the video: explainer ≥ 45 %, stories ≥ 70 %.
 - 6-12 s per scene (≈ 15-30 words); story scenes may run 10-16 s. Longer → split the paragraph.
+- **No bare text slides** (user, Nov 2026): put punch lines on a `@scene` (`title` + cast acting on the cue +
+  `labels`), not a `@statement`. Statements: ≤ 5 s, max 1 per story video / 3 per explainer (`yt plan` warns).
+- **Physics** (user, Nov 2026 — no floating or clipping): props stay in hands (engine: laptop is carried with both
+  hands, tucked under the free arm when one hand is busy, set down against the leg when both are busy); nobody stands
+  in a moving vehicle's lane (engine moves them to the verge, front-lane traffic passes in front); start vehicles
+  ≥ 600 px off-screen so headlights don't arrive before the car, and give a crossing ≥ 3 s (≈ 700-900 px/s);
+  check frames AT the cue moments (`yt qa <t>`), not only scene middles.
 - Never the same layout twice in a row (except @scene → @scene with a different set/shot).
 - Chapter openers: a wide establishing @scene (or statement); closers: an open-loop line on a statement.
 - Brand colours for brands (`color:` in data rows), accent for the brand the video is about.
@@ -84,7 +91,7 @@ Unknown word → `yt plan` prints the scene's spoken words. Without `at`, items 
 
 **statement** — one big idea in type. `text: "line one | line two"` (| = new line, revealed one by one),
 `sub`, `icon`, `img` (cutout beside), `chip`, `bg: paper|ink|accent|yellow`, `size` (px), `at`
-(array = when each line appears). Ink/accent bg = strongest pattern interrupt; use for questions & twists.
+(array = when each line appears). Use rarely (≤ 5 s, max 1 per story / 3 per explainer); prefer a @scene with `title` for questions & twists.
 ```
 @statement {text: "Lekin yeh *possible* kaise hai? | Aaj hum yahi samjhenge.", chip: "Sawaal", bg: "ink", at: ["possible", "samjhenge"]}
 ```
@@ -147,6 +154,17 @@ Unknown word → `yt plan` prints the scene's spoken words. Without `at`, items 
 (animated arcs), `count: {value, label, at}`.
 ```
 @map {title: "Customers *kahan* hain", states: ["Maharashtra", "Karnataka"], cities: ["Mumbai", {name: "Bengaluru", label: "HQ", at: "bengaluru"}], routes: [["Bengaluru", "Delhi"]], count: {value: "1.6 Cr", label: "customers"}}
+```
+
+**netmap** (alias **railmap**) — original dark network map that grows piece by piece, from data `nets/<name>.json`
+(or shared `K/assets/data/nets/`, e.g. `mumbai`). Full schema + recipes: yt-network skill. Params: `net`, `view` (preset |
+"all" | {lat, lon, span} | {x, y, span} | [from, to] + `viewAt: [cue, cue]`), `upto: 1910 | "all"`, `show`, `draw: [{seg | block,
+at, dur, label: false}]`, `train: {segs, at, dur, kind: train|steam|plane|truck, reverse}`, `glow`, `cut`, `years: [{y, at}]`,
+`yearText`, `grow: [{st | pos, at, r (km)}]`, `areas: [{text, st | pos | lat/lon, at, size, color}]`, `notes: [{text, st | pos,
+at, dx, dy, ac}]`, `labels: [...] | "all"`, `rename`, `side`, `states` (india proj), `count`, `title`, `dark` (default true),
+`legend/year/compass: false`. Several in a row are fine. `yt plan` checks every seg/station/view name.
+```
+@netmap {net: "mumbai", view: ["island", "kalyan"], upto: 1853, draw: [{seg: "c1854", at: "1854"}], train: {segs: ["c1854"], at: "1854", kind: "steam"}, labels: ["CSMT", "Thane"]}
 ```
 
 **timeline** — `items: [{year, text, icon, img, at, hi: true}]`; > 4 items pans along; `highlight`.
@@ -217,7 +235,9 @@ moves through the layers (parallax). A cast of code-drawn characters acts on top
   red flash, stinger — max 1-2 per video) · `{kind: "lightsout", at}` · `{kind: "dark", at, level}` ·
   `{kind: "torch", who}` (only a torch circle around that character is lit) · `{kind: "heartbeat", at, n}`.
   Night exteriors in horror get crickets automatically.
-- `vehicles: [{kind: scooter|bike|car|auto|truck|bus, x, to, at: [go, arrive], color, label, accent, scale, y}]`
+- `vehicles: [{kind: scooter|bike|car|auto|truck|bus|local|steam, x, to, at: [go, arrive], color, label, accent, scale, y, cars}]`
+  — `local` = Mumbai EMU (open doors, commuters hanging out, destination board `label`), `steam` = 1850s engine + carriages
+  with smoke; on `set: station` trains run on the track behind the platform crowd (pillars stand between).
   — side view, wheels turn, headlights at dusk/night.
 - explainer extras: `title`, `sub`, `labels: [{text, x, y, at, icon, sub, ac: true}]` (callout chips),
   `count: {value, label, at, bad}` (corner counter), `cards: 3 | [{title, text, icon, at}]` (phone notifications).

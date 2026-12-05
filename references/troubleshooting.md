@@ -40,3 +40,8 @@
   Scene/ride/cash layouts: `engine/layouts/d-scene.js`. Cast rig + presets: `engine/runtime/people.js`.
   Genre themes (palette, fonts, transitions, music, grain, vignette): `assets/brand.json` → `genres`.
 - Rendering: hyperframes@0.8.162 (pinned). Snapshots: `yt qa`. Segments are cached by content hash.
+
+- `yt voice` fails with whisper-cli exit 3 / "failed to initialize whisper context": the multilingual model
+  `~/.cache/hyperframes/whisper/models/ggml-small.bin` is missing (only small.en exists). Re-download it (setup.sh step 4).
+- Map/SVG items with a class name that exists in style.css (e.g. `.wl`, `.note`) get CSS transforms and land in the
+  wrong place: prefix layout-internal classes (`rm-…`).
