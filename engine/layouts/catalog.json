@@ -491,5 +491,25 @@
   ],
   "min": 5,
   "doc": "Split screen (v2): map: {@netmap params} on one side (default left, ratio 0.55), story: {layout: 'scene'|'ride'|'cash'|'people', ...} on the other. Story is authored in 1920 coords but only x 528-1392 is visible (put cast/labels there; no title/count on the story side: use map notes/count). The side that isn't speaking dims automatically (map gets focus while it draws/grows/notes); override with focus: [{side: 'map'|'story', at}]. storyTag: small yellow tag on the story panel."
+ },
+ "doc": {
+  "params": [
+   "img",
+   "pos",
+   "focus",
+   "kb",
+   "title",
+   "place",
+   "date",
+   "credit",
+   "count",
+   "headlines"
+  ],
+  "required": [
+   "img"
+  ],
+  "min": 4,
+  "kind": "story",
+  "doc": "Documentary photo (real image): full-bleed, natural grade, Ken Burns kb: in|out|left|right (focus: transform-origin), place/date stamp + credit pinned bottom; title (frosted), count; headlines: [{source, date, text, at}] = photo blurred + real headlines in plain type."
  }
 }

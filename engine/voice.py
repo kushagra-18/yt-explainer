@@ -45,6 +45,12 @@ def meta():
     return json.loads(p.read_text()) if p.exists() else {}
 
 
+_GV = BRAND.get("genres", {}).get(meta().get("genre", "explainer"), {}).get("voice", {})  # per-genre voice (docu: slower, heavier)
+if _GV:
+    V.update({k: v for k, v in _GV.items() if k in ("rate", "level_db", "pause")})
+    if V.get("pause"):
+        PAUSE = {k: round(v * V["pause"] / 0.24, 3) for k, v in PAUSE.items()}
+
 if meta().get("lang") == "en":  # front matter `lang: en`: English narration via Sarvam en-IN
     V.update({k: v for k, v in BRAND.get("voice_en", {}).items() if not k.startswith("_")})
     V["speaker"] = meta().get("speaker") or V["speaker"]
@@ -280,7 +286,7 @@ def take(text, lex, force=False):
     if cur:
         sents.append(cur)
     spoken = " ".join(w for t in toks for w in t["tts"])
-    key = hashlib.sha1(json.dumps([spoken, V["speaker"], V["model"], V["pace"], 3, V.get("temperature"), V.get("rate"), V.get("level_db")] + ([V["language"]] if V["language"] != "hi-IN" else [])).encode()).hexdigest()[:16]
+    key = hashlib.sha1(json.dumps([spoken, V["speaker"], V["model"], V["pace"], 3, V.get("temperature"), V.get("rate"), V.get("level_db")] + ([V["language"]] if V["language"] != "hi-IN" else []) + ([V["pause"]] if V.get("pause") else [])).encode()).hexdigest()[:16]
     CACHE.mkdir(parents=True, exist_ok=True)
     wav, js = CACHE / f"{key}.wav", CACHE / f"{key}.json"
     if wav.exists() and js.exists() and not force:

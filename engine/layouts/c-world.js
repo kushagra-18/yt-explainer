@@ -2,6 +2,51 @@
 (function () {
   var L = Engine.layout, K = Engine.Kit, el = K.el;
 
+  // DOC (docu, Dec 2026): real photo, full-bleed, natural grade + slow Ken Burns; place/date stamp, credit;
+  // optional frosted title + counter; headlines mode = photo blurred, real headlines in plain type (no paper card)
+  L('doc', function (S, p, P) {
+    S.cam = 'still';
+    var hl = p.headlines ? [].concat(p.headlines) : null;
+    var im = K.image(p.img, { css: 'position:absolute;left:-40px;top:-30px;width:2000px;height:1140px', color: 'none', pos: p.pos || 'center' });
+    im.style.filter = hl ? 'blur(16px) saturate(.55) brightness(.42)' : 'saturate(.78) contrast(1.08) brightness(.9)';
+    im.style.transformOrigin = p.focus || '50% 50%';
+    S.add('bg', im);
+    var kb = p.kb || 'in';
+    S.every(function (lt) {
+      var k = K.E.io(Math.min(1, lt / Math.max(1, S.dur)));
+      var s = kb === 'out' ? 1.16 - 0.1 * k : kb === 'left' || kb === 'right' ? 1.1 : 1.04 + 0.1 * k;
+      var x = kb === 'left' ? 34 - 68 * k : kb === 'right' ? -34 + 68 * k : 0;
+      im.style.transform = 'translateX(' + x.toFixed(2) + 'px) scale(' + s.toFixed(4) + ')';
+    });
+    S.add('bg', el('div', '', 'position:absolute;inset:0;background:radial-gradient(ellipse 80% 75% at 50% 45%,rgba(0,0,0,0) 50%,rgba(0,0,0,.55) 100%),linear-gradient(0deg,rgba(0,0,0,.62),rgba(0,0,0,0) 42%)'));
+    if (p.title) {
+      var t = S.add('mid', el('div', 'k stt', 'position:absolute;left:96px;top:72px;max-width:1300px;font-size:84px;line-height:1;padding:16px 26px 8px;color:var(--ondeep)', K.rich(p.title)));
+      S.anim(t, 'wipe', 0.25, 0.6);
+    }
+    if (p.place || p.date) {
+      var st = el('div', 'dstamp', '', (p.place ? '<b>' + K.esc(p.place) + '</b>' : '') + (p.date ? '<span>' + K.esc(p.date) + '</span>' : ''));
+      S.add(S.el, st); S.anim(st, 'fade', 0.5, 0.6);
+    }
+    if (p.credit) { var cr = S.add(S.el, el('div', 'dcredit', '', 'Photo: ' + K.esc(p.credit))); S.anim(cr, 'fade', 0.6, 0.5); }
+    if (p.count) {
+      var c = p.count, tc = S.at(c.at, S.slot(0, 1, 0.35));
+      var box = S.add('mid', el('div', 'counter' + (c.bad ? ' bad' : ''), '', '<b>' + K.esc(c.value) + '</b><small>' + K.esc(c.label || '') + '</small>'));
+      S.anim(box, 'pop', tc, 0.45); if (K.parseNum(c.value)) { S.anim(box.firstChild, 'count', tc, 1.2); S.sfx(tc, 'counter', 0.5); }
+    }
+    if (hl) {
+      var col = S.add('mid', el('div', '', 'position:absolute;left:150px;top:0;bottom:0;width:1560px;display:flex;flex-direction:column;justify-content:center;gap:54px'));
+      var nodes = hl.map(function (h, i) {
+        var n = el('div', 'dhl', '', '<div class="src">' + K.esc(h.source || '') + (h.date ? '<i>' + K.esc(h.date) + '</i>' : '') + '</div><div class="txt">' + K.esc(String(h.text || '').replace(/\*/g, '')) + '</div>');
+        col.appendChild(n);
+        var t0 = S.at(h.at, S.slot(i, hl.length, 0.05, 0.6)); n._t = t0;
+        S.anim(n, 'rise', t0, 0.6, { dist: 30 }); S.sfx(t0, 'whoosh', 0.3);
+        return n;
+      });
+      S.every(function (lt) { nodes.forEach(function (n, i) { var nx = nodes[i + 1]; if (nx && lt > nx._t) n.style.opacity = String(Math.max(0.32, 1 - (lt - nx._t) * 1.5)); }); });
+    }
+    S.popZone = { x: 96, y: 860, w: 700 };
+  });
+
   // MAP of India (official boundaries): highlight states, drop city pins, draw routes, count up a number
   L('map', function (S, p, P) {
     var M = window.YT_MAP;

@@ -39,3 +39,7 @@ delivery. Changing these re-voices everything (they're in the cache key).
 `yt spoken` prints exactly what Sarvam receives for every line. Read all of it: a wrong Devanagari word
 (बाज for baj, बाघ for badh, टोपोन for topon) is a wrong word in the video. Fix → `HI` in hinglish.py (shared),
 names → `yt names pick "Kalyan=कल्याण"`, words that flip to English next to English words → add a comma or rephrase.
+
+## Per-genre pace
+`genres.<g>.voice: {rate, pause}` in brand.json overrides the speech rate (syl/s) and sentence pause for that genre
+(docu: rate 7.2, pause 0.3 — heavier, steady documentary read; user, Dec 2026). Part of the cache key.

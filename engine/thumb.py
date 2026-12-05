@@ -91,14 +91,14 @@ def _variant(t, n, work, net):
     base["YEARS"] = "".join((f'<i>→</i>' if i else "") + f'<span class="{"r" if i else ""}">{html.escape(str(y))}</span>' for i, y in enumerate(years[:2]))
     if lay == "compare":
         maps = t.get("maps") or [{}, {}]
-        a = netmap_png(net, maps[0], work / f"t{n}-a.png", True)
-        b = netmap_png(net, maps[1], work / f"t{n}-b.png", True)
+        a = netmap_png(t.get("net", net), maps[0], work / f"t{n}-a.png", True)
+        b = netmap_png(t.get("net", net), maps[1], work / f"t{n}-b.png", True)
         labs = t.get("labels") or [["", ""], ["", ""]]
         return fill("compare.html", {**base, "MAPA": a, "MAPB": b, "POSA": t.get("pos_a", "50% 50%"), "POSB": t.get("pos_b", "50% 50%"),
                                      "SIZEA": t.get("size_a", "auto 800px"), "SIZEB": t.get("size_b", "auto 800px"),
                                      "YA": html.escape(str(labs[0][0])), "LA": html.escape(str(labs[0][1])), "YB": html.escape(str(labs[1][0])), "LB": html.escape(str(labs[1][1]))})
     if lay == "map":
-        photo = netmap_png(net, t.get("map") or {}, work / f"t{n}-map.png")
+        photo = netmap_png(t.get("net", net), t.get("map") or {}, work / f"t{n}-map.png")
         return fill("network.html", {**base, "PHOTO": photo, "PHOTO_POS": t.get("map_pos", "50% 50%"), "PHOTO_SIZE": t.get("map_size", "auto 800px"), "MAP": "", "MAP_POS": ""})
     p = find_photo(t["photo"])
     shutil.copy(p, work / ("photo" + p.suffix))
@@ -115,7 +115,7 @@ def main():
     if not vs:
         raise SystemExit("add a thumbs: list (3 variants) to video.md front matter (see `yt thumb --help`)")
     only = [int(a) for a in sys.argv[1:] if a.isdigit()]
-    net = meta.get("net", "mumbai")
+    net = meta.get("net") or next((q.stem for q in sorted((ROOT / "nets").glob("*.json")) if not q.stem.endswith("-check")), "mumbai")  # per-variant net: wins
     work = ROOT / "thumb"
     work.mkdir(exist_ok=True)
     outs = []

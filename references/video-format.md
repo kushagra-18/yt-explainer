@@ -162,7 +162,7 @@ Unknown word → `yt plan` prints the scene's spoken words. Without `at`, items 
 at, dur, label: false}]`, `train: {segs, at, dur, kind: train|steam|plane|truck, reverse}`, `glow`, `cut`, `years: [{y, at}]`,
 `yearText`, `grow: [{st | pos, at, r (km)}]`, `areas: [{text, st | pos | lat/lon, at, size, color}]`, `notes: [{text, st | pos,
 at, dx, dy, ac}]`, `labels: [...] | "all"`, `rename`, `side`, `states` (india proj), `count`, `title`, `dark` (default true),
-`legend/year/compass: false`, `pins: [{st | pos, text, mark: dot|x|ring, at, side}]` (places off any line; x = emptied town),
+`areas` items take `img: "flag-il"` (a flag drawn left of the name — use flags for countries/territories), `legend/year/compass: false`, `pins: [{st | pos, text, mark: dot|x|ring, at, side}]` (places off any line; x = emptied town),
 `arrows: [{from, to (st | pos), at, dur, bend, color, width, label}]` (animated movement). Blocks take `opacity, edge, edgeW, dash, hatch (km), pop: "fade"`;
 net `theme: {...}` overrides the dark colours; `base.borders` draws dashed national borders. Several in a row are fine. `yt plan` checks every seg/station/view name.
 ```
@@ -181,6 +181,15 @@ net `theme: {...}` overrides the dark colours; `base.borders` draws dashed natio
 (0-100 %), circle: true, at}]` handwritten callouts, `extra` (second photo), `kb` (Ken Burns), `color` (duotone).
 ```
 @photo {img: "street", caption: "Retail India", notes: [{text: "Naye investors", x: 40, y: 45, circle: true, at: "investors"}]}
+```
+
+**doc** (docu) — real photo, documentary style: full-bleed, natural grade, slow Ken Burns `kb: in|out|left|right`
+(`focus` = origin), `place`/`date` stamp bottom-left, `credit` bottom-right (both pinned), optional frosted `title`, `count`.
+`headlines: [{source, date, text, at}]` = photo blurred + real headlines/quotes in plain type (use instead of @headlines/@quote
+in docu: no tilted paper cards). Photos: Commons only, check licence in `yt assets`, never graphic (no bodies, no wounded).
+```
+@doc {img: "rimal", kb: "in", title: "Har 10 mein se 1", place: "Rimal, Gaza City", date: "10 Oct 2023", credit: "WAFA / APAimages, CC BY-SA 3.0"}
+@doc {img: "shifa", headlines: [{source: "The Lancet", date: "Jan 2025", text: "...", at: "Lancet"}], credit: "..."}
 ```
 
 **headlines** — real news clippings (max 4): `items: [{source, date, text, at}]`. Real headlines only.

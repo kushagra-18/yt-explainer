@@ -194,8 +194,12 @@
    "nudge": "aisi aur documentary ke liye",
    "music": "lament",
    "cardOverlay": true,
-   "lead": 0.1,
-   "tail": 0.24
+   "lead": 0.12,
+   "tail": 0.3,
+   "voice": {
+    "rate": 7.2,
+    "pause": 0.3
+   }
   }
  },
  "voice_en": {

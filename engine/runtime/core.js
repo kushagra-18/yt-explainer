@@ -283,7 +283,7 @@
       S.sfx(t, 'pop', 0.8);
     });
     if (d.p.src) {
-      var s = S.add('fg', el('div', 'srctag', '', 'Source: ' + esc(d.p.src)));
+      var s = S.add(S.el, el('div', 'srctag', 'z-index:45', 'Source: ' + esc(d.p.src))); // outside the camera layers: stays pinned bottom-left while the shot zooms
       S.anim(s, 'fade', 0.6, 0.5);
     }
     if (d.p.stamp) {

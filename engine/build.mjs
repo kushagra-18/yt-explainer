@@ -315,14 +315,14 @@ const storyT = story.reduce((a, s) => a + s.dur, 0) || 1;
 const dataT = story.filter((s) => DATA.has(s.layout)).reduce((a, s) => a + s.dur, 0);
 if (dataT / storyT > BUDGET + 1e-9) warn(`charts/number cards are ${Math.round(dataT / storyT * 100)}% of screen time (budget for ${GENRE}: ${Math.round(BUDGET * 100)}%). Keep only the numbers that ARE the point; show the rest with @scene / @ride / @cash / @photo.`);
 for (let i = 1; i < story.length; i++) if (DATA.has(story[i].layout) && DATA.has(story[i - 1].layout)) err(`two data scenes in a row (lines ${story[i - 1].srcLine}, ${story[i].srcLine}): put a story scene between them or merge them`);
-for (let i = 1; i < story.length; i++) if (story[i].layout === story[i - 1].layout && !['scene', 'people', 'railmap', 'netmap', 'split'].includes(story[i].layout)) warn(`same layout twice in a row: @${story[i].layout} (lines ${story[i - 1].srcLine}, ${story[i].srcLine})`);
+for (let i = 1; i < story.length; i++) if (story[i].layout === story[i - 1].layout && !['scene', 'people', 'railmap', 'netmap', 'split', 'doc'].includes(story[i].layout)) warn(`same layout twice in a row: @${story[i].layout} (lines ${story[i - 1].srcLine}, ${story[i].srcLine})`);
 // plain text cards (user decision, Nov 2026: a bare blue slide with 2 lines for 5 s breaks concentration).
 // Punch lines go on a live @scene (title + cast reacting); @statement only as a rare, short (<= 5 s) interrupt.
 const STMT_MAX = { explainer: 3, whatif: 1, horror: 1 }[GENRE] ?? 2;
 const stmts = story.filter((s) => s.layout === 'statement');
 if (stmts.length > STMT_MAX) warn(`${stmts.length} plain @statement cards (max ${STMT_MAX} for ${GENRE}): lines ${stmts.map((s) => s.srcLine).join(', ')} — put the line on a @scene as title: "..." with the cast acting it out`);
 for (const s of stmts) if (s.dur > 5.5) warn(`@statement on line ${s.srcLine} holds ${s.dur.toFixed(1)} s on a bare card (max ~5 s): move the line onto a @scene`);
-const sceneShare = story.filter((s) => ['scene', 'people', 'ride', 'cash', 'railmap', 'netmap', 'split'].includes(s.layout)).reduce((a, s) => a + s.dur, 0) / storyT;
+const sceneShare = story.filter((s) => ['scene', 'people', 'ride', 'cash', 'railmap', 'netmap', 'split', 'doc'].includes(s.layout)).reduce((a, s) => a + s.dur, 0) / storyT;
 if (SHORT) { for (const s of story) if (!['netmap', 'railmap'].includes(s.layout)) warn(`format short: @${s.layout} (line ${s.srcLine}) is drawn for 16:9; only @netmap/@railmap are laid out for vertical`); if (TOTAL > 90) warn(`format short: ${TOTAL.toFixed(0)} s (Shorts/Reels: aim for 45-75 s)`); }
 const long = timeline.filter((s) => !s.auto && s.dur > 16);
 if (long.length) warn(`${long.length} scene(s) longer than 16 s (pattern interrupt every ~8-15 s): lines ${long.map((s) => s.srcLine).join(', ')} — split the paragraph or add another @layout`);

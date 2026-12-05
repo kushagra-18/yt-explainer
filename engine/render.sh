@@ -4,6 +4,7 @@
 set -euo pipefail
 K="$1"; MODE="$2"
 HF="npx -y hyperframes@0.8.162"
+export HF_CAPTURE_PARALLEL_STREAM="${HF_CAPTURE_PARALLEL_STREAM:-true}"  # stream frames into the encoder: no GBs of temp frames on disk
 PY="${YT_PY:-$HOME/yt-explainers/.venv/bin/python}"
 SLUG="$(basename "$PWD")"
 mkdir -p renders/seg

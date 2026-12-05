@@ -89,3 +89,13 @@ html,body{margin:0;background:var(--bg,#FBE6EE)}
 .ccard .clab{font:600 30px/1 var(--fb);letter-spacing:.32em;text-transform:uppercase;opacity:.78;margin-bottom:18px}
 .ccard .ctit{font:700 132px/.95 var(--fd),sans-serif;text-transform:var(--up);letter-spacing:.005em;text-shadow:0 6px 40px rgba(0,0,0,.6);max-width:1450px}
 .ccard .cfilm + .crule + .clab + .ctit{font-size:84px}
+
+/* @doc (docu): documentary photo stamp, credit, plain headlines */
+.dstamp{position:absolute;left:96px;bottom:74px;z-index:45;color:#F1EBDD;display:flex;flex-direction:column;gap:8px;border-left:4px solid var(--ac);padding-left:18px;text-shadow:0 2px 12px rgba(0,0,0,.7)}
+.dstamp b{font:700 40px/1 var(--fd),sans-serif;text-transform:uppercase;letter-spacing:.04em}
+.dstamp span{font:500 26px/1 var(--fb);letter-spacing:.14em;text-transform:uppercase;opacity:.82}
+.dcredit{position:absolute;right:40px;bottom:30px;z-index:45;font:500 19px/1 var(--fb);color:#F1EBDD;opacity:0;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+.dhl .src{font:600 30px/1 var(--fb);letter-spacing:.26em;text-transform:uppercase;color:#F1EBDD;opacity:.8;margin-bottom:16px;display:flex;gap:26px;align-items:center}
+.dhl .src i{font-style:normal;letter-spacing:.1em;opacity:.7}
+.dhl .src:before{content:"";width:46px;height:4px;background:var(--ac)}
+.dhl .txt{font:700 78px/1.02 var(--fd),sans-serif;text-transform:var(--up);color:#F4EEE3;max-width:1500px;text-shadow:0 4px 30px rgba(0,0,0,.6)}

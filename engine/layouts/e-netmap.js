@@ -247,7 +247,10 @@
     // ── area labels (big names: Navi Mumbai, Salsette, Airside...) ──
     (p.areas || []).forEach(function (o, i) {
       var c = posOf(o); if (!c) return; var t = S.at(o.at, S.slot(i, (p.areas || []).length, 0.2, 0.7));
-      var n = addScaled(c[0], c[1], '<text text-anchor="middle" font-family="Khand" font-weight="700" font-size="' + (o.size || 52) + '" letter-spacing="3" fill="' + (o.color || P.accent) + '" ' + halo + ' stroke-width="10">' + K.esc(o.text).toUpperCase() + '</text>', function (lt) { return lt >= t; }, 'rm-area');
+      // flag (img: a flag image) sits left of the name: country / territory labels read at a glance (docu, Dec 2026)
+      var fs = (o.size || 52), fl = o.img && o.img.src ? fs * 1.55 : 0, tw = String(o.text).length * fs * 0.5;
+      var flagSvg = fl ? '<g transform="translate(' + (-(tw / 2) - fl * 1.2 - 16).toFixed(1) + ' ' + (-fl * 0.62).toFixed(1) + ')"><rect x="-3" y="-3" width="' + (fl * 1.2 + 6).toFixed(1) + '" height="' + (fl * 0.8 + 6).toFixed(1) + '" rx="4" fill="' + T.halo + '"/><image href="' + o.img.src + '" width="' + (fl * 1.2).toFixed(1) + '" height="' + (fl * 0.8).toFixed(1) + '" preserveAspectRatio="xMidYMid slice"/></g>' : '';
+      var n = addScaled(c[0], c[1], '<g transform="translate(' + (fl ? (fl * 0.6 + 8).toFixed(1) : 0) + ' 0)">' + flagSvg + '<text text-anchor="middle" font-family="Khand" font-weight="700" font-size="' + fs + '" letter-spacing="3" fill="' + (o.color || P.accent) + '" ' + halo + ' stroke-width="10">' + K.esc(o.text).toUpperCase() + '</text></g>', function (lt) { return lt >= t; }, 'rm-area');
       n._pop = t; S.sfx(t, 'pop', 0.4);
     });
 
