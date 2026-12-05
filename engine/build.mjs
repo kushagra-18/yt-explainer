@@ -179,7 +179,7 @@ chapters.forEach((ch, ci) => {
     timeline.push(s); t += s.dur;
   }
 });
-if (END) mk('end', { next: meta.next || '', channel: meta.channel || BRAND.channel.name || '' }, END, { auto: true });
+if (END) mk('end', { next: meta.next || '', channel: meta.channel || BRAND.channel.name || '', title: meta.end_title || undefined }, END, { auto: true }); // end_title: front-matter headline override (e.g. network videos: 'Agla video *yahan* hai')
 const TOTAL = +t.toFixed(3);
 
 // subscribe nudge: at the first chapter boundary after 38% of the runtime

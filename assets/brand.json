@@ -38,7 +38,8 @@
   "language": "hi-IN",
   "rate": 7.9,
   "level_db": -16.0,
-  "_steady": "rate = target syllables/s per sentence (time-stretched with pitch kept, max +-18%); level_db = speech loudness per sentence. Measured: aryaman at pace 1.2 ~= 7.9 syl/s."
+  "_steady": "rate = target syllables/s per sentence, time-stretched (pitch kept) by at most +-8% (MAXSTRETCH in voice.py; more sounded robotic, user Dec 2026); level_db = speech loudness per sentence. tts_temperature = the fixed temperature sent to Sarvam for every request (low = same voice every line); temperature stays only in the cache key. No automatic re-rolls; re-rolls need the user OK (yt voice <ids> --yes).",
+  "tts_temperature": 0.3
  },
  "video": {
   "width": 1920,

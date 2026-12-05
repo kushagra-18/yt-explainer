@@ -22,6 +22,16 @@ the video folder, e.g. `cd ~/yt-explainers/videos/<slug> && yt plan`).
 
 ## Locked style (decided with the user; don't re-ask)
 - Hinglish in **Roman script**. Explainers: Think School tone. Stories: campfire storyteller tone (story-craft.md).
+- **Voice credits are the user's money (user, Dec 2026).** Voice each script ONCE. Never re-roll, re-voice or
+  "try another take" without asking the user first. The engine enforces this: no automatic re-rolls, and
+  `yt voice <ids>` refuses without `--yes`. Run `--yes` only after the user says yes to those exact line ids.
+  Never change `pace`, `temperature`, `tts_temperature`, `rate`, `level_db`, the speaker or the model in brand.json
+  unless the user asks: they change how every line sounds, and changing a value that is in the cache key re-voices
+  (re-bills) every line of every video.
+- **One voice, untouched (user, Dec 2026: "robotic", pitch jump on one line).** Every request goes out at the same low
+  `tts_temperature` (0.3). Tempo levelling may stretch a take by at most ±8 % (`MAXSTRETCH`). No pitch shifting, no
+  extra speed-up or slow-down effects on the voice. `yt voice` ends with a free PITCH CHECK. If it flags a line,
+  tell the user which line and timestamp and ask before re-rolling.
 - Voice for every genre: Sarvam `bulbul:v4-flash`, `aryaman_hi_ads`, pace 1.2 (`assets/brand.json`). Key from
   `SARVAM_API_KEY` (env / .env files) — never print it. The user rejected slow narrator voices.
 - **Flat 2D only.** No 3D, no isometric (they looked bad and were removed). The default visual is an `@scene`:
@@ -57,7 +67,8 @@ the video folder, e.g. `cd ~/yt-explainers/videos/<slug> && yt plan`).
    is the point. Time things to words with `at:` cues.
 6. `yt plan` → fix every error/warning (unknown cue words print the scene's spoken words).
 7. `yt assets` (only if photos/logos are used) → check `qa/assets.jpg`.
-8. `yt voice` → voices every line (cached). Bad take: `yt voice 12 14`.
+8. `yt voice` → voices every line (cached) and prints a PITCH CHECK. A bad take or a flagged line: tell the user
+   (line, time, why) and re-roll only after they say yes: `yt voice 12 14 --yes`.
 9. `yt qa` → **open every qa/sheet-*.jpg AND the full-size frames in qa/snaps for anything doubtful**:
    overlapping cast, characters standing in props, cut-off text, empty or too-dark frames, a scare that lands
    on the wrong word, wrong logo. Fix, rerun `yt qa <times>` on what you changed. Don't show the user until clean.
@@ -72,6 +83,7 @@ the video folder, e.g. `cd ~/yt-explainers/videos/<slug> && yt plan`).
 ## Network-growth videos (metro, rail, airport, freight corridor)
 Use the **yt-network** sub-skill (`subskills/yt-network/SKILL.md`, linked as `~/.claude/skills/yt-network`): `@netmap` (alias `@railmap`) draws an
 original dark map from `nets/<name>.json`; `yt net new|coords|check|list`, `yt spoken`, `yt thumb`.
+Network videos also carry 3-5 real Commons photos inside the video (`@doc`, credited), not only on the thumbnail.
 
 ## Commands
 | | |

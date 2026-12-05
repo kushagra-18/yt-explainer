@@ -61,8 +61,11 @@ if meta().get("lang") == "en":  # front matter `lang: en`: English narration via
 
 
 def tts(text, temperature=None):
+    # One fixed, low temperature for EVERY request (user, Dec 2026: a take at a higher temperature came out as a
+    # different, higher voice). `tts_temperature` is what Sarvam gets; `temperature` stays in the cache key only,
+    # so takes already paid for are never voiced again because of this setting.
     body = json.dumps({"text": text, "language_code": V["language"], "speaker": V["speaker"], "model": V["model"], "pace": V["pace"],
-                       "temperature": temperature or V["temperature"], "speech_sample_rate": SR}).encode()
+                       "temperature": V.get("tts_temperature", V["temperature"]), "speech_sample_rate": SR}).encode()
     req = urllib.request.Request("https://api.sarvam.ai/text-to-speech", data=body, headers={"api-subscription-key": H._key(), "Content-Type": "application/json"})
     for attempt in range(3):
         try:
@@ -136,6 +139,9 @@ def active(y, sr, floor_db=-35.0):
     return max(0.05, on.sum() * 0.02), float(20 * np.log10(np.sqrt(np.mean(rms[on] ** 2)) + 1e-12))
 
 
+MAXSTRETCH = 0.08
+
+
 def stretch(y, sr, factor):
     """Pitch-preserving tempo change (factor > 1 = faster) via ffmpeg atempo."""
     if abs(factor - 1) < 0.03:
@@ -153,7 +159,7 @@ def steady(y, sr, words):
     rate = V.get("rate")
     if rate:
         dur, _ = active(y, sr)
-        f = min(1.18, max(0.85, rate / (syllables_of(words) / dur)))
+        f = min(1 + MAXSTRETCH, max(1 - MAXSTRETCH, rate / (syllables_of(words) / dur)))  # +-8 % max (user, Dec 2026): more sounds robotic
         y = stretch(y, sr, f)
     lvl = V.get("level_db")
     if lvl is not None:
@@ -275,6 +281,10 @@ def timings(tts_words, heard, dur):
     return [round(min(s, dur), 3) for s in st], [round(min(e, dur), 3) for e in en]
 
 
+TRIES = max(1, int(os.environ.get("YT_TRIES", "1")))  # automatic takes per sentence; >1 only when the user asks
+NOTES = []
+
+
 def take(text, lex, force=False):
     """Voice one line (display text). Returns cache key; files: CACHE/<key>.wav and .json."""
     toks = H.tokens(text, lex)
@@ -295,8 +305,8 @@ def take(text, lex, force=False):
     for si, sent in enumerate(sents):
         tw = [w for t in sent for w in t["tts"]]
         best = None
-        for attempt in range(3):
-            x, sr = tts(" ".join(tw), temperature=None if attempt == 0 else 0.4 + 0.1 * attempt)
+        for attempt in range(TRIES):  # TRIES = 1: no automatic re-rolls (each costs Sarvam credits; user, Dec 2026)
+            x, sr = tts(" ".join(tw))
             y = steady(trim(x, sr), sr, tw)
             tmp = CACHE / f"{key}.s{si}.wav"
             sf.write(tmp, y, SR)
@@ -307,7 +317,10 @@ def take(text, lex, force=False):
                 best = (miss, y, heard)
             if miss <= 0.2 or abs(len(heard) - len(tw)) <= 2:
                 break
-            print(f"   re-roll: whisper heard {len(heard)} words, expected {len(tw)}", flush=True)
+            if attempt + 1 < TRIES:
+                print(f"   re-roll: whisper heard {len(heard)} words, expected {len(tw)}", flush=True)
+            else:
+                NOTES.append(f"whisper heard {len(heard)} of {len(tw)} words in: {' '.join(tw)[:60]}  (usually numbers; listen before re-rolling)")
         _, y, heard = best
         st, en = timings(tw, heard, len(y) / SR)
         k = 0
@@ -348,6 +361,43 @@ def run(redo):
             print(f"line {lid:>3} {d['dur']:5.1f}s  {L['text'][:70]}", flush=True)
         vp.write_text(json.dumps(index, indent=0))
     print(f"voiced {len(lines)} lines -> .yt/voice.json")
+    for n in NOTES:
+        print("   note: " + n)
+    pitch_report(index)
+
+
+def f0_median(path):
+    y, sr = sf.read(path)
+    y = y if y.ndim == 1 else y.mean(axis=1)
+    if sr != 16000:
+        y = np.interp(np.arange(0, len(y), sr / 16000), np.arange(len(y)), y); sr = 16000
+    out = []
+    for i in range(0, len(y) - 640, 320):
+        fr = y[i:i + 640]
+        if np.sqrt(np.mean(fr ** 2)) < 0.02:
+            continue
+        fr = fr - fr.mean(); ac = np.correlate(fr, fr, "full")[639:]
+        lo, hi = sr // 300, sr // 65; k = lo + int(np.argmax(ac[lo:hi]))
+        if ac[k] > 0.4 * ac[0]:
+            out.append(sr / k)
+    return float(np.median(out)) if out else 0.0
+
+
+def pitch_report(index):
+    """Flag lines whose median pitch is far from the video's (sounds like a different voice). Report only:
+    re-rolling costs credits, so the user decides (`yt voice <ids> --yes`)."""
+    f = {lid: f0_median(CACHE / f"{k}.wav") for lid, k in index.items() if (CACHE / f"{k}.wav").exists()}
+    vals = [v for v in f.values() if v]
+    if len(vals) < 3:
+        return
+    med = float(np.median(vals))
+    bad = {lid: v for lid, v in f.items() if v and abs(v - med) / med > 0.30}
+    if bad:
+        print(f"   PITCH CHECK: video median {med:.0f} Hz; these lines sound like a different voice: " +
+              ", ".join(f"line {lid} ({v:.0f} Hz)" for lid, v in sorted(bad.items(), key=lambda x: int(x[0]))))
+        print("   Ask the user before re-rolling (costs credits): yt voice " + " ".join(sorted(bad, key=int)) + " --yes")
+    else:
+        print(f"   pitch check: all lines within 30% of {med:.0f} Hz")
 
 
 # ── proper-noun auditions ──
@@ -452,4 +502,6 @@ if __name__ == "__main__":
         print(CACHE / f"{k}.wav")
     else:
         redo = {int(x) for x in a if x.isdigit()}
+        if redo and "--yes" not in a and os.environ.get("YT_YES") != "1":
+            raise SystemExit(f"Re-rolling {len(redo)} line(s) spends Sarvam credits. Ask the user first, then run: yt voice {' '.join(map(str, sorted(redo)))} --yes")
         run(redo)

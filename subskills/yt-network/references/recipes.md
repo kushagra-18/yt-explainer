@@ -24,6 +24,7 @@ All `@netmap` params: `K/engine/layouts/catalog.json` (netmap) and yt-explainer 
 | Cost of growth | `@scene station` crowd + `labels` capacity vs actual + `count {bad: true}` |
 | Insight | `@netmap upto: final grow [all big stations on the punch word] areas [{text: "<insight line>"}]` |
 | Outro | `@scene station time: dusk` + passing `local` + `title` |
+| Real thing (hook, first train, hero milestone, today) | `@doc {img: "train", kb: "in", title: "...", credit: "DFCCIL, GODL-India, via Wikimedia Commons"}` (3-5 per video, never two in a row; Dec 2026) |
 
 ## Per network type
 **Metro (inland city).** `proj: geo`, `base.bg: "land"`, rivers as `rivers` strokes (Yamuna ~8-10 units),
@@ -77,3 +78,18 @@ Use for "why it grew" beats (crisis, migration, policy, money). Keep full-screen
 60-70 s, ~9 @netmap scenes, one line per milestone ("1854 mein Kalyan."), one reason per beat (geography, plague,
 new city). Open on the full network + ridership count, cut to the empty map on "sirf ek line", end on the full
 network again (loop). Views as `{lat, lon, span}`; span ≈ visible width too. See yt-explainer video-format.md.
+
+## Freight corridor reference (DFC, Dec 2026): ~/yt-explainers/videos/dfc-corridor
+- Net `nets/dfc.json` (proj india): context lines (Golden Quadrilateral) as style `main`, `year: 2100, quiet: true` so they
+  stay hidden until a scene lists them in `show: [...]`.
+- india proj views: the official outline is LCC, so the north is squeezed toward the top edge. Put the view centre ~0.5-1°
+  north of the subject's middle and add ~15 % span, or Ludhiana/Delhi labels sit under the top chrome.
+- Set `legend: false` on every @netmap that has `src:` (the legend box and the source tag both sit bottom-left).
+- `arrows` from/to are objects: `{from: {st: "Dadri"}, to: {st: "JNPT"}}` (a bare string draws nothing). Endpoints of
+  segments not yet shown: use `pins` for their names (labels only show for visible stations).
+- Map `train` markers: start them shortly after the draw cue (`at: "<draw cue>+1"`), never on the scene's last word.
+- Scene vehicle `freight` (engine, Dec 2026): `{kind: "freight", stack: 2, cars: 5, x: -700, to: 6400, at: [0.2, "<word>"], ease: "lin"}`
+  = double-stack container train; `load: "coal"` = coal wagons; standing train: no `to`. Use `ease: "lin"` for a
+  pass-by that lasts the whole scene (the default train ease "out" clears the frame in ~1 s).
+- Front matter `end_title: "Agla video *yahan* hai"` replaces the explainer's "Agla case study" end-screen headline.
+- Hindi traps fixed in HI: patri/patriyon (→ देशभक्तों!), juta (→ जूट), deri (→ डेरी), koyla, dino, usi, lag.

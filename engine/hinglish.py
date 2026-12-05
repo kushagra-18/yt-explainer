@@ -26,6 +26,9 @@ LANG = "hi"  # "en" (front matter `lang: en`): English narration, words passed t
 # ── common Hindi words in Roman spelling -> Devanagari (checked by hand; beats the transliteration API) ──
 HI = {
     # Mumbai local fixes (user, Dec 2026): these came out wrong from transliteration
+    # DFC fixes (Dec 2026): patriyon came out as देशभक्तों, juta as जूट, deri as डेरी
+    "patri": "पटरी", "patriyon": "पटरियों", "patriyan": "पटरियां", "koyla": "कोयला", "koyle": "कोयले", "juta": "जुटा", "jute": "जुटे", "deri": "देरी",
+    "dino": "दिनों", "dinon": "दिनों", "usi": "उसी", "lag": "लग", "lage": "लगे", "lagi": "लगी", "bichhani": "बिछानी", "bichhana": "बिछाना", "bichhayi": "बिछाई",
     "baj": "बज", "bajkar": "बजकर", "baje": "बजे", "topon": "तोपों", "top": "तोप", "badh": "बढ़", "badhe": "बढ़े", "badhti": "बढ़ती", "badhte": "बढ़ते",
     "lakeer": "लकीर", "lakeeren": "लकीरें", "phaila": "फैला", "phaile": "फैले", "log": "लोग", "logon": "लोगों", "hisson": "हिस्सों", "hissa": "हिस्सा", "hisse": "हिस्से",
     "kehlayi": "कहलाई", "kehlaya": "कहलाया", "kehlate": "कहलाते", "bhaap": "भाप", "roz": "रोज़", "rozana": "रोज़ाना", "band": "बंद", "basta": "बसता", "basti": "बसती", "baste": "बसते",

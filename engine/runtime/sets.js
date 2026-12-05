@@ -646,6 +646,43 @@
       }
       return defs + beam(24, -100, 640) + '<g class="vbody">' + s + '</g>';
     }
+    if (kind === 'freight') { // electric freight loco + container flatcars, front at x=0; o.stack 1|2 (double-stack), o.cars, o.load: containers|coal
+      c = c || '#B8362C'; var nW = o.cars || 5, stack = o.stack || 1, cream = '#EFE3C2', CC = ['#2E6DA4', '#C0392B', '#D98E2B', '#2F7D5B', '#6B4C9A', '#7D858C', '#B5462E', '#1F4E79', '#C9A227', '#3C8D93'];
+      var box = function (x0, y0, w, h, col) { // one 40 ft container: corrugated side, end doors, corner castings
+        var b = rect(x0, y0, w, h, col, ' rx="3"') + rect(x0, y0, w, 7, shade(col, 0.8)) + rect(x0, y0 + h - 7, w, 7, shade(col, 0.7));
+        for (var rx = x0 + 14; rx < x0 + w - 10; rx += 16) b += rect(rx, y0 + 9, 4, h - 18, shade(col, 0.86));
+        b += rect(x0 + w - 22, y0 + 8, 3, h - 16, shade(col, 0.6)) + rect(x0 + 6, y0 + 8, 3, h - 16, shade(col, 0.6));
+        [[x0, y0], [x0 + w - 10, y0], [x0, y0 + h - 10], [x0 + w - 10, y0 + h - 10]].forEach(function (q) { b += rect(q[0], q[1], 10, 10, shade(col, 0.5)); });
+        return b;
+      };
+      for (var wi2 = 0; wi2 < nW; wi2++) {
+        var b1 = -470 - wi2 * 512, b0 = b1 - 500, ws2 = '';
+        ws2 += rect(b0 + 4, -74, 492, 18, '#2B2E33') + rect(b0 + 30, -56, 440, 8, '#1E2024') + rect(b1 - 4, -70, 16, 8, '#222');
+        if (o.load === 'coal') {
+          var wc = '#3B4148';
+          ws2 += path('M' + (b0 + 10) + ' -74 L' + (b0 + 10) + ' -196 L' + (b1 - 10) + ' -196 L' + (b1 - 10) + ' -74Z', wc);
+          for (var rb = b0 + 40; rb < b1 - 20; rb += 60) ws2 += rect(rb, -194, 6, 118, shade(wc, 0.75));
+          ws2 += path('M' + (b0 + 14) + ' -196 Q' + (b0 + 130) + ' -236 ' + (b0 + 250) + ' -214 Q' + (b0 + 370) + ' -238 ' + (b1 - 14) + ' -196Z', '#16181B');
+        } else {
+          ws2 += box(b0 + 14, -180, 472, 106, CC[(wi2 * 3) % CC.length]);
+          if (stack > 1) ws2 += box(b0 + 14, -288, 472, 106, CC[(wi2 * 3 + 5) % CC.length]);
+        }
+        s += ws2;
+        [b0 + 52, b0 + 102, b1 - 102, b1 - 52].forEach(function (wx3) { s += wheel(wx3, 17, '#7D8287'); });
+      }
+      // loco: long hood, cab at the front, roof gear + pantograph
+      s += rect(-462, -74, 470, 20, '#232529') + rect(-440, -56, 160, 12, '#1E2024') + rect(-170, -56, 160, 12, '#1E2024');
+      s += rect(-460, -248, 440, 176, c, ' rx="10"') + rect(-460, -150, 440, 16, cream) + rect(-460, -96, 440, 24, shade(c, 0.7));
+      s += path('M-24 -248 Q6 -246 14 -200 L18 -72 L-24 -72Z', c) + path('M-24 -150 L16 -150 L17 -134 L-24 -134Z', cream);
+      s += path('M-20 -236 Q2 -234 8 -196 L8 -168 L-20 -168Z', '#1F2A36') + rect(-96, -232, 58, 60, '#1F2A36', ' rx="5"') + rect(-430, -232, 52, 60, '#1F2A36', ' rx="5"');
+      for (var lv = -360; lv < -120; lv += 34) s += rect(lv, -228, 22, 56, shade(c, 0.8), ' rx="3"');
+      s += rect(-440, -262, 400, 16, '#5C6168', ' rx="4"') + rect(-360, -276, 90, 16, '#4A4F55', ' rx="3"');
+      s += line(-150, -262, -110, -306, '#2E3238', 5) + line(-70, -262, -110, -306, '#2E3238', 5) + rect(-142, -312, 64, 7, '#2E3238');
+      s += circ(8, -110, 8, '#FFE9A8') + rect(-18, -88, 30, 8, '#E9B824');
+      [-420, -372, -324, -150, -102, -54].forEach(function (wx4) { s += wheel(wx4, 20, '#8A8F94'); });
+      if (o.label) s += '<text x="-240" y="-108" text-anchor="middle" font-family="Khand" font-weight="700" font-size="26" fill="' + cream + '">' + esc(o.label).toUpperCase() + '</text>';
+      return defs + beam(20, -110, 640) + '<g class="vbody">' + s + '</g>';
+    }
     if (kind === 'steam') { // 1850s steam engine + tender + wooden carriages, front at x=0
       c = c || '#2E5A3E'; var brass = '#C9A13B', cars2 = o.cars || 4;
       s += rect(-350, -100, 348, 26, '#222') + rect(-16, -82, 26, 30, '#B0302A');

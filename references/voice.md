@@ -8,7 +8,7 @@ Never print, echo or copy the key.
 ## How a line becomes audio
 `video.md` paragraph → split into sentences → `hinglish.to_tts` (Hindi → Devanagari, English + names → Latin,
 numbers → Hindi words, lexicon substitutions) → Sarvam per sentence → silence/breath trim → joined with
-pauses (. 0.24 s, ? 0.3 s) → whisper.cpp word timings → mapped back to the written words (for cues, pops, SRT).
+pauses (. 0.24 s, ? 0.3 s) → tempo levelled by at most ±8 %, loudness levelled → whisper.cpp word timings → mapped back to the written words (for cues, pops, SRT).
 Takes are cached by text + settings in `~/yt-explainers/.cache/vo/`: editing one line re-voices only that line;
 the same sentence in another video is free.
 
@@ -19,7 +19,8 @@ the same sentence in another video is free.
    `yt names pick "Nykaa=Nai-kaa"`.
 2. **Per-video** override in front matter: `say: {Kaivalya: "Kai-val-ya", "F&O": "F and O"}`.
 3. Rephrase the line (best for ambiguous Hindi words — check with `yt tts "line"`).
-4. Re-roll a take that sounds off (prosody, glitch): `yt voice 12` (line ids from `yt plan`).
+4. Re-roll a take that sounds off (prosody, glitch, PITCH CHECK flag): ONLY after the user says yes, since every
+   take costs Sarvam credits: `yt voice 12 --yes` (line ids from `yt plan`). Without `--yes` the engine refuses.
 Quick listen to anything: `yt say "Nykaa ki kahani"` → prints the wav path.
 
 ## Known behaviour
@@ -43,3 +44,11 @@ names → `yt names pick "Kalyan=कल्याण"`, words that flip to Englis
 ## Per-genre pace
 `genres.<g>.voice: {rate, pause}` in brand.json overrides the speech rate (syl/s) and sentence pause for that genre
 (docu: rate 7.2, pause 0.3 — heavier, steady documentary read; user, Dec 2026). Part of the cache key.
+
+## Credits + consistency (user, Dec 2026)
+- One request per sentence, all at the same `tts_temperature` (0.3). No automatic re-rolls (`YT_TRIES` defaults
+  to 1). A whisper word-count mismatch is only printed as a note: it is usually numbers, not a bad take.
+- `yt voice` ends with a free, local PITCH CHECK (median F0 per line vs the video). A line more than 30 % off sounds
+  like a different voice: tell the user (line + time) and ask before re-rolling.
+- Never change voice settings in brand.json without the user: they change every line, and cache-key fields
+  (pace, temperature, rate, level_db, speaker, model) re-voice everything (credits).

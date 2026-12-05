@@ -23,7 +23,7 @@ img:                         # images to fetch (yt assets); name -> source
   street: commons:Mumbai street market   # Commons search ; commons:File:Exact name.jpg for one file
   rider: openverse:delivery rider india  # Openverse (CC) search
   chart: https://example.com/x.png
-# optional: channel: "Name" · subscribe: false · endscreen: false · title_card: false
+# optional: channel: "Name" · subscribe: false · endscreen: false · title_card: false · end_title: "Agla video *yahan* hai"
 ---
 
 # Hook                       <- first chapter named Hook: no chapter card; title sting plays after it
@@ -251,7 +251,8 @@ moves through the layers (parallax). A cast of code-drawn characters acts on top
   red flash, stinger — max 1-2 per video) · `{kind: "lightsout", at}` · `{kind: "dark", at, level}` ·
   `{kind: "torch", who}` (only a torch circle around that character is lit) · `{kind: "heartbeat", at, n}`.
   Night exteriors in horror get crickets automatically.
-- `vehicles: [{kind: scooter|bike|car|auto|truck|bus|local|steam, x, to, at: [go, arrive], color, label, accent, scale, y, cars}]`
+- `vehicles: [{kind: scooter|bike|car|auto|truck|bus|local|steam|freight, x, to, at: [go, arrive], color, label, accent, scale, y, cars}]`
+  — `freight` = electric loco + container flatcars (`stack: 2` = double-stack, `load: "coal"` = coal wagons, `cars` = wagons, ~512 px each × scale 1.3)
   — `local` = Mumbai EMU (open doors, commuters hanging out, destination board `label`), `steam` = 1850s engine + carriages
   with smoke; on `set: station` trains run on the track behind the platform crowd (pillars stand between).
   — side view, wheels turn, headlights at dusk/night.

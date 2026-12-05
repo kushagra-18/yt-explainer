@@ -45,3 +45,4 @@
   `~/.cache/hyperframes/whisper/models/ggml-small.bin` is missing (only small.en exists). Re-download it (setup.sh step 4).
 - Map/SVG items with a class name that exists in style.css (e.g. `.wl`, `.note`) get CSS transforms and land in the
   wrong place: prefix layout-internal classes (`rm-…`).
+| Voice suddenly sounds higher/different on one line | A take drifted in pitch. `yt voice` prints a PITCH CHECK (free, local). Tell the user the line and time and ASK before re-rolling (credits): `yt voice <id> --yes`. Never re-roll on your own. |

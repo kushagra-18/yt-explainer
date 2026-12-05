@@ -222,8 +222,8 @@
   }
 
   // ───────── vehicles inside a scene ─────────
-  var VSCALE = { scooter: 1.4, bike: 1.4, auto: 1.5, car: 1.5, truck: 1.6, bus: 1.5, local: 1.45, steam: 1.35 };
-  var TRAIN = { local: 1, steam: 1 };
+  var VSCALE = { scooter: 1.4, bike: 1.4, auto: 1.5, car: 1.5, truck: 1.6, bus: 1.5, local: 1.45, steam: 1.35, freight: 1.3 };
+  var TRAIN = { local: 1, steam: 1, freight: 1 };
   function litVehicle(node, Wd) { // body takes the scene's light; headlight beams stay bright
     var f = Wd.time === 'night' ? (genre() === 'horror' ? 'tint-horror' : 'tint-night') : Wd.time === 'dusk' ? 'tint-dusk' : '';
     if (f) [].forEach.call(node.querySelectorAll('.vbody'), function (b) { b.style.filter = 'url(#' + f + ')'; });
@@ -232,7 +232,7 @@
     (p.vehicles || []).forEach(function (v, i) {
       var sc = v.scale || VSCALE[v.kind || 'car'] || 1.5, flip = v.flip || (v.to !== undefined && v.to < v.x);
       var holder = el('div', '', 'position:absolute;left:0;top:0;z-index:' + Math.round(51 - (v.depth !== undefined ? v.depth : TRAIN[v.kind] ? 0.6 : 0) * 40)); Wd.stage.appendChild(holder);  // front-lane traffic passes in front of people on the verge
-      holder.innerHTML = K.svg(1, 1, '<g class="veh">' + SE.vehicle(v.kind || 'car', { color: v.color, accent: v.accent, label: v.label, night: Wd.night || Wd.time === 'dusk' }) + '</g>', 'overflow:visible;position:absolute;left:0;top:0');
+      holder.innerHTML = K.svg(1, 1, '<g class="veh">' + SE.vehicle(v.kind || 'car', { color: v.color, accent: v.accent, label: v.label, cars: v.cars, stack: v.stack, load: v.load, night: Wd.night || Wd.time === 'dusk' }) + '</g>', 'overflow:visible;position:absolute;left:0;top:0');
       var g = holder.querySelector('.veh'), wheels = [].slice.call(holder.querySelectorAll('.whl'));
       litVehicle(holder, Wd);
       if (flip) [].slice.call(holder.querySelectorAll('text')).forEach(function (t) { // keep labels readable on a vehicle driving left
@@ -261,7 +261,7 @@
         wheels.forEach(function (w) { w.setAttribute('transform', 'rotate(' + (dist * 2.4 % 360).toFixed(1) + ' ' + w.getAttribute('data-x') + ' ' + w.getAttribute('data-y') + ')'); });
       });
       if (v.to !== undefined) S.sfx(t0, TRAIN[v.kind] ? 'trainpass' : v.kind === 'scooter' || v.kind === 'bike' ? 'engine' : 'carpass', 0.8);
-      if (v.kind === 'steam') S.sfx(t0 - 0.3, 'whistle', 0.7); else if (v.kind === 'local' && v.horn !== false) S.sfx(t0, 'horn', 0.55);
+      if (v.kind === 'steam') S.sfx(t0 - 0.3, 'whistle', 0.7); else if ((v.kind === 'local' || v.kind === 'freight') && v.horn !== false) S.sfx(t0, 'horn', 0.55);
     });
   }
 
