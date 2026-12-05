@@ -34,10 +34,9 @@ const hashtags = [].concat(meta.hashtags || []).map((h) => (h.startsWith('#') ? 
 const desc = [
   meta.description || '',
   '',
-  'Chapters:',
-  chapters,
+  ...(meta.format === 'short' ? [] : ['Chapters:', chapters]),
   src.length ? '\nSources:\n' + src.map((s) => '- ' + s).join('\n') : '',
-  ((meta.genre || 'explainer') === 'explainer' ? '\nThis video is for education, not investment advice.' : (meta.genre === 'whatif' ? '\nA hypothetical story: the characters and future events are fiction; the research is real.' : '')),
+  (meta.disclaimer === false ? '' : typeof meta.disclaimer === 'string' ? '\n' + meta.disclaimer : (meta.genre || 'explainer') === 'explainer' ? '\nThis video is for education, not investment advice.' : (meta.genre === 'whatif' ? '\nA hypothetical story: the characters and future events are fiction; the research is real.' : '')),
   hashtags.length ? '\n' + hashtags.slice(0, 5).join(' ') : '',
 ].join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
 fs.writeFileSync(path.join(ROOT, 'upload/description.txt'), desc);

@@ -41,7 +41,13 @@ style `freight` (thick, double-rail look) or `road`. `states: [...]` to light up
 `train {kind: "truck"}` for roads, `{kind: "train"}` for DFC. Views as `[lat, lon, span]` with span 4-15°.
 Story: congestion problem → plan/approval → sections opening by year → cargo/time savings (sourced).
 
-## Thumbnail (`yt thumb`)
+## Thumbnails: 3 title + thumbnail pairs for YouTube Test & Compare (`yt thumb`)
+Mumbai local set (approved Dec 2026): 1) photo "1 Train → 450 km" + "...kaise bana?" 2) map "Hamesha North ↑" +
+"...hamesha north kyun badhi?" 3) compare 1853 | 2024 "171 saal ka safar" + "171 saal, 450 km: ...kaise phaila".
+Full `thumbs:` block: ~/yt-explainers/videos/mumbai-local/video.md. Compare panels: keep the subject between the
+headline (top ~240 px) and the label row (bottom ~100 px): widen span until it fits.
+
+### Single photo variant (layout: photo)
 ```yaml
 img:
   train: commons:File:Mumbai suburban railway emu 3.JPG     # Public domain; yt assets prints the licence
@@ -66,3 +72,8 @@ Use for "why it grew" beats (crisis, migration, policy, money). Keep full-screen
 - Story panel shows scene x 528-1392 only: put cast and labels there; no title/count on the story side.
 - One side lit at a time (the other dims). Auto: map lit while it draws/grows/notes. Prefer explicit `focus`.
 - Map side: legend/compass off by default; year badge and counter sit inside the map panel.
+
+## Reel / Short (`format: short`, Dec 2026)
+60-70 s, ~9 @netmap scenes, one line per milestone ("1854 mein Kalyan."), one reason per beat (geography, plague,
+new city). Open on the full network + ridership count, cut to the empty map on "sirf ek line", end on the full
+network again (loop). Views as `{lat, lon, span}`; span ≈ visible width too. See yt-explainer video-format.md.

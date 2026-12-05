@@ -1,0 +1,39 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<!-- Before/after thumbnail (1280x720) filled by `yt thumb` (layout: compare). {{...}} = placeholders. -->
+<style>
+@font-face{font-family:Khand;src:url('{{FONTS}}/Khand-Bold.ttf');font-weight:700}
+@font-face{font-family:Khand;src:url('{{FONTS}}/Khand-SemiBold.ttf');font-weight:600}
+html,body{margin:0;width:1280px;height:720px;overflow:hidden;background:#0D1620}
+.st{position:relative;width:1280px;height:720px;overflow:hidden}
+.p{position:absolute;top:0;height:720px;background-repeat:no-repeat;filter:contrast(1.12) saturate(1.2)}
+.pa{left:0;width:520px;background-image:url('{{MAPA}}');background-position:{{POSA}};background-size:{{SIZEA}}}
+.pb{left:520px;width:760px;background-image:url('{{MAPB}}');background-position:{{POSB}};background-size:{{SIZEB}}}
+.dv{position:absolute;left:515px;top:0;width:10px;height:720px;background:#F4EEE3;box-shadow:0 0 30px rgba(0,0,0,.6)}
+.top{position:absolute;left:0;right:0;top:0;height:300px;background:linear-gradient(#0D1620 35%,rgba(13,22,32,0))}
+.bot{position:absolute;left:0;right:0;bottom:0;height:200px;background:linear-gradient(rgba(13,22,32,0),rgba(13,22,32,.92) 70%)}
+.vig{position:absolute;inset:0;box-shadow:inset 0 0 160px rgba(0,0,0,.55)}
+.chip{position:absolute;left:40px;top:34px;font:700 38px/1 Khand;letter-spacing:.04em;color:#13293D;background:#FFC233;padding:10px 18px 4px;border-radius:8px;transform:rotate(-2deg);text-transform:uppercase}
+.head{position:absolute;left:36px;top:84px;display:flex;align-items:baseline;gap:22px;white-space:nowrap;text-transform:uppercase}
+.t2{font:700 190px/.82 Khand;color:#FFC233;text-shadow:0 10px 0 rgba(0,0,0,.45)}
+.t1{font:700 84px/.82 Khand;color:#FFFFFF;text-shadow:0 6px 0 rgba(0,0,0,.4)}
+.t2 b,.t1 b{color:#FFFFFF}
+.lab{position:absolute;bottom:36px;display:flex;align-items:center;gap:14px;font:700 46px/1 Khand;color:#F4EEE3;text-transform:uppercase;white-space:nowrap}
+.lab span{padding:8px 16px 2px;border-radius:10px;color:#fff}
+.la{left:36px}.la span{background:#2F6FDE}
+.lb{left:560px}.lb span{background:#E63946}
+.ar{position:absolute;left:472px;top:404px;width:96px;height:96px;border-radius:50%;background:#FFC233;color:#13293D;font:700 70px/104px Khand;text-align:center;box-shadow:0 10px 24px rgba(0,0,0,.5)}
+</style></head>
+<body><div class="st">
+  <div class="p pa"></div>
+  <div class="p pb"></div>
+  <div class="top"></div>
+  <div class="bot"></div>
+  <div class="dv"></div>
+  <div class="ar">➜</div>
+  <div class="vig"></div>
+  <div class="chip">{{KICKER}}</div>
+  <div class="head"><div class="t2">{{BIG2}}</div><div class="t1">{{BIG1}}</div></div>
+  <div class="lab la"><span>{{YA}}</span>{{LA}}</div>
+  <div class="lab lb"><span>{{YB}}</span>{{LB}}</div>
+</div></body></html>

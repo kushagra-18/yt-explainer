@@ -4,7 +4,7 @@
   yt net new <name> [--proj geo|xy|india] [--shared]   scaffold nets/<name>.json (video folder) or K/assets/data/nets/
   yt net coords <name> [--suffix " metro station"] [--redo]
                                                        fill station coordinates from Wikipedia (st entries set to null)
-  yt net check <name> [--view all|<preset>] [--labels none]
+  yt net check <name> [--view all|<preset>|{lat,lon,span}] [--labels none] [--params '{upto: 1853, labels: ["CSMT"]}']
                                                        render the whole net -> nets/<name>-check.png  (LOOK at it)
   yt net list                                          shared nets in K/assets/data/nets
 
@@ -131,6 +131,7 @@ def cmd_check(args):
     (d / "nets").mkdir(exist_ok=True)
     shutil.copy(p, d / "nets" / f"{name}.json")
     v = view if view.startswith("{") else json.dumps(view)
+    extra = (", " + args[args.index("--params") + 1].strip()[1:-1]) if "--params" in args else ""  # extra @netmap params (later keys win)
     (d / "video.md").write_text(f"""---
 genre: explainer
 title: "check"
@@ -141,7 +142,7 @@ title_card: false
 
 # Hook
 
-@netmap {{net: "{name}", view: {v}, upto: "all", labels: {labels}, labelSize: 24, year: false, legend: {"false" if labels == "[]" else "true"}, compass: {"false" if labels == "[]" else "true"}, cam: "still"}}
+@netmap {{net: "{name}", view: {v}, upto: "all", labels: {labels}, labelSize: 24, year: false, legend: {"false" if labels == "[]" else "true"}, compass: {"false" if labels == "[]" else "true"}, cam: "still"{extra}}}
 Yeh sirf map check karne ke liye ek line hai, isme aur kuch nahi hai.
 """)
     r = subprocess.run([str(K / "bin" / "yt"), "qa", "3"], cwd=d, capture_output=True, text=True)

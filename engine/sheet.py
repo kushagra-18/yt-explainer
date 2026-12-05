@@ -7,10 +7,14 @@ from PIL import Image, ImageDraw, ImageFont
 
 K = Path(sys.argv[1])
 rows = [l.split("\t") for l in Path("qa/list.txt").read_text().splitlines() if l.strip()]
-font = ImageFont.truetype(str(K / "assets/fonts/Palanquin-SemiBold.ttf"), 22)
+font = ImageFont.truetype(str(K / "assets/fonts/Palanquin-SemiBold.ttf"), 20)
 for old in Path("qa").glob("sheet-*.jpg"):
     old.unlink()
 W, H, PAD, C = 640, 360, 6, 4
+if rows:  # vertical shorts: tall tiles, 6 per row
+    w0, h0 = Image.open(Path("qa/snaps") / rows[0][0]).size
+    if h0 > w0:
+        W, H, C = 360, 640, 6
 sheets = []
 for n in range(0, len(rows), 12):
     chunk = rows[n:n + 12]
