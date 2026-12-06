@@ -31,7 +31,7 @@ HI = {
     "dino": "दिनों", "dinon": "दिनों", "usi": "उसी", "lag": "लग", "lage": "लगे", "lagi": "लगी", "bichhani": "बिछानी", "bichhana": "बिछाना", "bichhayi": "बिछाई",
     "baj": "बज", "bajkar": "बजकर", "baje": "बजे", "topon": "तोपों", "top": "तोप", "badh": "बढ़", "badhe": "बढ़े", "badhti": "बढ़ती", "badhte": "बढ़ते",
     "lakeer": "लकीर", "lakeeren": "लकीरें", "phaila": "फैला", "phaile": "फैले", "log": "लोग", "logon": "लोगों", "hisson": "हिस्सों", "hissa": "हिस्सा", "hisse": "हिस्से",
-    "kehlayi": "कहलाई", "kehlaya": "कहलाया", "kehlate": "कहलाते", "bhaap": "भाप", "roz": "रोज़", "rozana": "रोज़ाना", "band": "बंद", "basta": "बसता", "basti": "बसती", "baste": "बसते",
+    "kehlayi": "कहलाई", "kehlaya": "कहलाया", "kehlate": "कहलाते", "bhaap": "भाप", "roz": "रोज़", "rozana": "रोज़ाना", "band": "बंद", "basta": "बसता", "basti": "बस्ती", "baste": "बसते",
     "basa": "बसा", "basi": "बसी", "bhaage": "भागे", "bhaaga": "भागा", "bhaagi": "भागी", "hon": "हों",
     "naksha": "नक़्शा", "nakshe": "नक़्शे", "bante": "बनते", "banta": "बनता", "banti": "बनती", "samundar": "समुंदर", "jaate": "जाते", "aate": "आते",
     "hai": "है", "hain": "हैं", "tha": "था", "thi": "थी", "the": "थे", "thin": "थीं", "ho": "हो", "hoga": "होगा", "hogi": "होगी", "honge": "होंगे",
@@ -169,6 +169,14 @@ def EN_NUM(n):
     return str(n)
 
 
+# Dharavi video (Dec 2026); hand-checked
+HI.update({
+    "daldal": "दलदल", "chamde": "चमड़े", "chamda": "चमड़ा", "zameen": "ज़मीन", "jitni": "जितनी", "jitna": "जितना", "utni": "उतनी",
+    "kumhar": "कुम्हार", "kumhaar": "कुम्हार", "basaya": "बसाया", "basaayi": "बसाई", "deewarein": "दीवारें", "deewaarein": "दीवारें",
+    "paschim": "पश्चिम", "pashchim": "पश्चिम", "poorab": "पूरब", "manzil": "मंज़िल", "manzilon": "मंज़िलों", "andaaze": "अंदाज़े", "andaza": "अंदाज़ा",
+    "machhuaaron": "मछुआरों", "machhuaron": "मछुआरों", "machhuaare": "मछुआरे", "machhuare": "मछुआरे", "walon": "वालों", "waalon": "वालों",
+    "mil": "मिल", "badlega": "बदलेगा", "bharta": "भरता", "ghiri": "घिरी", "ghira": "घिरा", "sadi": "सदी", "aas": "आस", "angrezon": "अंग्रेज़ों", "angrez": "अंग्रेज़", "koliyon": "कोलियों", "kaamyaab": "कामयाब", "dashak": "दशक",
+})
 # documentary / news vocabulary (Gaza video, Dec 2026); hand-checked
 HI.update({
     "ilaake": "इलाके", "ilaakon": "इलाकों", "patti": "पट्टी", "kul": "कुल", "uttar": "उत्तर", "isi": "इसी", "raksha": "रक्षा",

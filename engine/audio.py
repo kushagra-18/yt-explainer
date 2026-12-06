@@ -143,7 +143,7 @@ def counter():
     out = np.zeros(int(1.1 * SR))
     tt = 0.0
     while tt < 1.0:
-        place(out, tick(), tt, 0.7)
+        place(out, tick(), tt, 0.7 * (1 - 0.6 * tt))  # fades out as it settles (user, Dec 2026: subtle)
         tt += max(0.025, 0.11 * (1 - tt) ** 1.5)
     return out
 
@@ -307,8 +307,8 @@ def bed(kind, d):
 BEDS = {"rain": 0.18, "wind": 0.2, "crickets": 0.1, "fire": 0.22, "engine": 0.16, "drive": 0.16}
 
 SFX = {"pop": (pop, 0.32), "tick": (tick, 0.22), "thud": (thud, 0.5), "whoosh": (whoosh, 0.32), "swish": (swish, 0.32), "whip": (whip, 0.3),
-       "ding": (ding, 0.22), "flip": (flip, 0.42), "paper": (paper, 0.45), "stamp": (stamp, 0.45), "scribble": (scribble, 0.22),
-       "counter": (counter, 0.2), "riser": (riser, 0.25), "cash": (cash, 0.3), "impact": (impact, 0.55),
+       "ding": (ding, 0.22), "flip": (flip, 0.14), "paper": (paper, 0.45), "stamp": (stamp, 0.45), "scribble": (scribble, 0.22),
+       "counter": (counter, 0.06), "riser": (riser, 0.25), "cash": (cash, 0.3), "impact": (impact, 0.55),
        "low": (low_whoosh, 0.3), "type": (typekey, 0.25), "thunder": (thunder, 0.6), "boom": (boom, 0.55), "stinger": (stinger, 0.5),
        "heart": (heart, 0.55), "switch": (switch, 0.4), "carpass": (carpass, 0.35), "whoosh-low": (whoosh_low, 0.35),
        "trainpass": (trainpass, 0.4), "horn": (horn, 0.3), "whistle": (whistle, 0.3)}

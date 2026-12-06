@@ -40,6 +40,9 @@ def netmap_png(net, params, out, labels_none=False):
     view = params.get("view", "all")
     rest = {k: v for k, v in params.items() if k != "view"}
     rest.setdefault("labelSize", 40)
+    if "show" in rest:  # Dec 2026: a show list means "only these" (yt net check defaults to upto: all + every label)
+        rest.setdefault("upto", 0)
+        labels_none = True
     cmd = [str(K / "bin" / "yt"), "net", "check", net, "--view", view if isinstance(view, str) else js(view), "--out", str(out)]
     if labels_none and "labels" not in rest:
         cmd += ["--labels", "none"]

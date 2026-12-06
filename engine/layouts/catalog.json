@@ -98,7 +98,7 @@
   ],
   "required": [],
   "min": 3,
-  "doc": "1-3 numbers that count up. items: [{value: '₹41,000 Cr', label, icon, color, at}] or value+label."
+  "doc": "1-3 numbers that count up. items: [{value: '\u20b941,000 Cr', label, icon, color, at}] or value+label."
  },
  "bars": {
   "params": [
@@ -503,13 +503,16 @@
    "date",
    "credit",
    "count",
-   "headlines"
+   "headlines",
+   "zoom",
+   "zoomAt",
+   "marks"
   ],
   "required": [
    "img"
   ],
   "min": 4,
   "kind": "story",
-  "doc": "Documentary photo (real image): full-bleed, natural grade, Ken Burns kb: in|out|left|right (focus: transform-origin), place/date stamp + credit pinned bottom; title (frosted), count; headlines: [{source, date, text, at}] = photo blurred + real headlines in plain type."
+  "doc": "Documentary photo (real image): full-bleed, natural grade, Ken Burns kb: in|out|left|right (focus: transform-origin), place/date stamp + credit pinned bottom; title (frosted), count; headlines: [{source, date, text, at}] = photo blurred + real headlines in plain type. Archival dive (Dec 2026): zoom: [from, to] scale (zoomAt: [cue, cue]), marks: [{x, y (% of frame before zoom), r, text, color, at}] rings + labels that ride with the image."
  }
 }

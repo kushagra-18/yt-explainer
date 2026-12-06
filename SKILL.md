@@ -47,6 +47,8 @@ the video folder, e.g. `cd ~/yt-explainers/videos/<slug> && yt plan`).
   chapter/title cards ride on the next scene, blurred behind (`cardOverlay` genre flag, on in `docu`); titles on a
   frosted blur. Keep one steady voice pace: no silent cards, scene gaps ≈ line gaps (`lead`/`tail` flags).
   Tighten the script to hit the length; don't speed the voice up.
+- **Number/counter SFX stay subtle (user, Dec 2026: "too loud").** The counting-tick (`counter`, gain 0.06, fading) and year-flip (`flip`, 0.14) sounds in `engine/audio.py` are background texture, never louder than that. Don't raise them.
+- **Docu maps (user, Dec 2026, Dharavi):** political map look (ward borders, locality names, scale bar, legend), the subject area PAINTED solid from the first frame, real archival photos/maps (`@doc zoom/marks` dive) for history beats, real Commons photos instead of cartoon `@scene`s.
 - **English videos:** front matter `lang: en` → English narration, Sarvam `nachiket_en_ads` (`voice_en` in
   brand.json), "Part N" chapter chips, English end screen; set `nudge:` for the subscribe line. ≈ 148 words/min.
 - 1920x1080 30 fps. Deliver MP4 + SRT + upload pack.

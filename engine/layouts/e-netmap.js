@@ -55,7 +55,8 @@
     if (dark && N.theme) Object.assign(T, N.theme); // per-net palette (e.g. charcoal documentary maps)
     var inkC = T.ink;
     var STYLE = { rail: { w: 10, halo: 16, glow: 1, dots: 1 }, metro: { w: 9, halo: 14, glow: 1, dots: 1 }, freight: { w: 14, halo: 22, glow: 1, dots: 1, inner: 1 },
-                  road: { w: 8, halo: 13, glow: 0, dots: 0 }, main: { w: 5, halo: 9, glow: 0, dots: 0, dash: '2 10' }, runway: { world: 1, dots: 0 }, taxiway: { world: 1, dots: 0 } };
+                  road: { w: 8, halo: 13, glow: 0, dots: 0 }, main: { w: 5, halo: 9, glow: 0, dots: 0, dash: '2 10' }, track: { w: 6, halo: 10, glow: 0, dots: 0 }, // track: context rail drawn from real geometry, no dots (Dec 2026)
+                  runway: { world: 1, dots: 0 }, taxiway: { world: 1, dots: 0 } };
     var styleOf = function (lnId) { var ln = lines[lnId] || {}; return STYLE[ln.style || (lnId === 'main' ? 'main' : 'rail')] || STYLE.rail; };
 
     // which segments / blocks are on the map, and how
@@ -339,16 +340,33 @@
       events.forEach(function (e, i) { if (i > 0 || baseYear) { S.tw(e.t, 0.35, function (k) { yb.style.scale = String(1 + 0.12 * Math.sin(k * Math.PI)); }); S.sfx(e.t, 'flip', 0.45); } });
     }
     if (p.legend !== false && !(SH && p.legend === undefined)) { // vertical: no legend unless asked (it collides with the northern lines)
-      var used = []; segs.forEach(function (s) { if (!s.quietLine && s.ln.name && used.indexOf(s.sg.line) < 0) used.push(s.sg.line); });
-      if (used.length) {
-        var lg = S.add('mid', el('div', '', 'position:absolute;left:' + (SH ? 56 : 64) + 'px;' + (SH ? 'top:' + TOP + 'px;transform:scale(.86);transform-origin:0 0' : 'bottom:56px') + ';display:flex;flex-direction:column;gap:10px;padding:18px 24px 14px;border-radius:14px;background:' + T.panel + ';box-shadow:0 12px 26px -14px rgba(0,0,0,.35)'));
-        used.forEach(function (lnId) {
-          var it = el('div', '', 'display:flex;align-items:center;gap:14px;font:700 30px/1 var(--fd),sans-serif;color:' + T.panelInk + ';text-transform:uppercase', '<span style="display:inline-block;width:54px;height:12px;border-radius:6px;background:' + lines[lnId].color + '"></span>' + K.esc(lines[lnId].name));
-          lg.appendChild(it);
-          var first = null; segs.forEach(function (s) { if (s.sg.line === lnId) { var tt = s.D ? s.D.t : 0; first = first === null ? tt : Math.min(first, tt); } });
-          if (first > 0) S.anim(it, 'left', first, 0.4, { dist: 40 }); else it.style.opacity = 1;
+      // items: lines in use + blocks with a `legend` text (zones, Dec 2026) — or an explicit list: legend: [{text, color, kind: line|zone|hatch|dot|dash, at}]
+      var items = [];
+      if (Array.isArray(p.legend)) items = p.legend.map(function (it, i) { return { text: it.text, color: it.color || P.accent, kind: it.kind || 'zone', t: it.at !== undefined ? S.at(it.at, 0) : 0 }; });
+      else {
+        var used = []; segs.forEach(function (s) { if ((!s.quietLine || s.ln.legend) && s.ln.name && used.indexOf(s.sg.line) < 0) used.push(s.sg.line); });
+        used.forEach(function (lnId) { var first = null; segs.forEach(function (s) { if (s.sg.line === lnId) { var tt = s.D ? s.D.t : 0; first = first === null ? tt : Math.min(first, tt); } }); items.push({ text: lines[lnId].name, color: lines[lnId].color, kind: 'line', t: first || 0 }); });
+        var seenLg = {};
+        blkIds.forEach(function (id) { var b = blocksAll[id]; if (!b.legend || seenLg[b.legend]) return; seenLg[b.legend] = 1; items.push({ text: b.legend, color: b.color || T.block, kind: b.hatch ? 'hatch' : b.dash && b.opacity === 0 ? 'dash' : 'zone', t: tBlk[id] ? tBlk[id].t : 0 }); });
+      }
+      if (items.length) {
+        var lg = S.add('mid', el('div', '', 'position:absolute;left:' + (SH ? 56 : 64) + 'px;' + (SH ? 'top:' + TOP + 'px;transform:scale(.86);transform-origin:0 0' : 'bottom:56px') + ';display:flex;flex-direction:column;gap:12px;padding:18px 24px 14px;border-radius:14px;background:' + T.panel + ';box-shadow:0 12px 26px -14px rgba(0,0,0,.35)'));
+        items.forEach(function (it) {
+          var sw = it.kind === 'line' ? '<span style="display:inline-block;width:54px;height:12px;border-radius:6px;background:' + it.color + '"></span>'
+            : it.kind === 'dot' ? '<span style="display:inline-block;width:54px;text-align:center"><span style="display:inline-block;width:22px;height:22px;border-radius:50%;background:' + it.color + ';border:3px solid ' + T.panelInk + '"></span></span>'
+            : it.kind === 'dash' ? '<span style="display:inline-block;width:50px;height:30px;border:3px dashed ' + it.color + ';border-radius:4px"></span>'
+            : it.kind === 'hatch' ? '<span style="display:inline-block;width:54px;height:34px;border-radius:5px;border:2px solid ' + it.color + ';background:repeating-linear-gradient(45deg,' + it.color + ' 0 5px,transparent 5px 11px)"></span>'
+            : '<span style="display:inline-block;width:54px;height:34px;border-radius:5px;background:' + it.color + ';opacity:.85;border:2px solid ' + it.color + '"></span>';
+          var row = el('div', '', 'display:flex;align-items:center;gap:14px;font:700 30px/1 var(--fd),sans-serif;color:' + T.panelInk + ';text-transform:uppercase', sw + K.esc(it.text));
+          lg.appendChild(row);
+          if (it.t > 0) S.anim(row, 'left', it.t, 0.4, { dist: 40 }); else row.style.opacity = 1;
         });
       }
+    }
+    // scale bar (Dec 2026): true distance at the current zoom; `scale: true` on the scene or the net (`"scale": true`), off on india/xy unless asked
+    var scaleBar = null;
+    if ((p.scale !== undefined ? p.scale : N.scale) && !SH) {
+      scaleBar = S.add('mid', el('div', '', 'position:absolute;right:' + (p.compass === false ? 64 : 150) + 'px;bottom:62px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:12px 16px 10px;border-radius:10px;background:' + T.panel + ';font:700 26px/1 var(--fd),sans-serif;color:' + T.panelInk, '<span class="sbl">1 km</span><span class="sbb" style="display:block;height:12px;border:3px solid ' + T.panelInk + ';border-top:none;width:100px"></span>'));
     }
     if (p.title) {
       var tt2 = S.add('mid', el('div', 'k stt', 'position:absolute;left:64px;top:' + TOP + 'px;max-width:' + Math.min(1200, VW - 140) + 'px;font-size:72px;line-height:1;padding:16px 26px 8px;background:var(--deep);color:var(--ondeep);border-radius:8px', K.rich(p.title)));
@@ -365,6 +383,7 @@
     var glows = [].slice.call(gGl.querySelectorAll('[data-glow]'));
     S.every(function (lt) {
       var C = cam(lt), inv = 1 / C.s;
+      if (scaleBar) { var pxKm = PR.ukm * VW / C.w, kmT = 240 / pxKm, stp = [0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500], km = stp[0]; stp.forEach(function (v) { if (v <= kmT) km = v; }); scaleBar.lastChild.style.width = (km * pxKm).toFixed(0) + 'px'; scaleBar.firstChild.textContent = km < 1 ? Math.round(km * 1000) + ' m' : km + ' km'; }
       svgEl.setAttribute('viewBox', C.x.toFixed(2) + ' ' + C.y.toFixed(2) + ' ' + C.w.toFixed(2) + ' ' + C.h.toFixed(2));
       segs.forEach(function (s) {
         var k = s.prog(lt), u = k * s.L, out = [];

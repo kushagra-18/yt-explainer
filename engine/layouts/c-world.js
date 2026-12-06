@@ -9,14 +9,25 @@
     var hl = p.headlines ? [].concat(p.headlines) : null;
     var im = K.image(p.img, { css: 'position:absolute;left:-40px;top:-30px;width:2000px;height:1140px', color: 'none', pos: p.pos || 'center' });
     im.style.filter = hl ? 'blur(16px) saturate(.55) brightness(.42)' : 'saturate(.78) contrast(1.08) brightness(.9)';
-    im.style.transformOrigin = p.focus || '50% 50%';
-    S.add('bg', im);
-    var kb = p.kb || 'in';
+    // archival dive (Dec 2026): zoom: [from, to] (scale), zoomAt: [cue, cue]; marks: [{x, y (% of frame before zoom), text, at}] ride with the image
+    var wrap = el('div', '', 'position:absolute;inset:0;transform-origin:' + (p.focus || '50% 50%'));
+    im.style.left = '-40px'; wrap.appendChild(im);
+    S.add('bg', wrap);
+    var kb = p.kb || 'in', Z = p.zoom, zt = Array.isArray(p.zoomAt) ? [S.at(p.zoomAt[0], 0), S.at(p.zoomAt[1], S.dur)] : [0, S.dur];
+    (p.marks || []).forEach(function (m, i) {
+      var tm = S.at(m.at, S.slot(i, p.marks.length, 0.3, 0.8)), sc = Z ? 1 / Z[1] : 1;
+      var mk = el('div', '', 'position:absolute;left:' + m.x + '%;top:' + m.y + '%;width:0;height:0');
+      mk.innerHTML = '<div style="position:absolute;left:' + (-(m.r || 60) * sc) + 'px;top:' + (-(m.r || 60) * sc) + 'px;width:' + 2 * (m.r || 60) * sc + 'px;height:' + 2 * (m.r || 60) * sc + 'px;border:' + Math.max(2, 7 * sc) + 'px solid ' + (m.color || '#FFD23F') + ';border-radius:50%;box-shadow:0 0 ' + 18 * sc + 'px rgba(0,0,0,.6)"></div>' +
+        (m.text ? '<div style="position:absolute;left:' + ((m.r || 60) + 14) * sc + 'px;top:' + (-30 * sc) + 'px;white-space:nowrap;font:700 ' + 54 * sc + 'px/1 var(--fd),sans-serif;color:#13293D;background:' + (m.color || '#FFD23F') + ';padding:' + 8 * sc + 'px ' + 16 * sc + 'px ' + 2 * sc + 'px;border-radius:' + 6 * sc + 'px;text-transform:uppercase">' + K.esc(m.text) + '</div>' : '');
+      wrap.appendChild(mk); mk.style.opacity = 0;
+      S.tw(tm, 0.5, function (k) { mk.style.opacity = k; mk.style.transform = 'scale(' + (0.6 + 0.4 * k) + ')'; }, 'back'); S.sfx(tm, 'pop', 0.4);
+    });
     S.every(function (lt) {
       var k = K.E.io(Math.min(1, lt / Math.max(1, S.dur)));
       var s = kb === 'out' ? 1.16 - 0.1 * k : kb === 'left' || kb === 'right' ? 1.1 : 1.04 + 0.1 * k;
       var x = kb === 'left' ? 34 - 68 * k : kb === 'right' ? -34 + 68 * k : 0;
-      im.style.transform = 'translateX(' + x.toFixed(2) + 'px) scale(' + s.toFixed(4) + ')';
+      if (Z) { var kz = K.E.io(K.clamp((lt - zt[0]) / Math.max(0.5, zt[1] - zt[0]), 0, 1)); s = Math.exp(K.lerp(Math.log(Z[0]), Math.log(Z[1]), kz)); x = 0; }
+      wrap.style.transform = 'translateX(' + x.toFixed(2) + 'px) scale(' + s.toFixed(4) + ')';
     });
     S.add('bg', el('div', '', 'position:absolute;inset:0;background:radial-gradient(ellipse 80% 75% at 50% 45%,rgba(0,0,0,0) 50%,rgba(0,0,0,.55) 100%),linear-gradient(0deg,rgba(0,0,0,.62),rgba(0,0,0,0) 42%)'));
     if (p.title) {
