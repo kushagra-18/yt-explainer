@@ -345,6 +345,137 @@ def take(text, lex, force=False):
     return key
 
 
+def sentences(text, lex):
+    toks = H.tokens(text, lex)
+    sents, cur = [], []
+    for t in toks:
+        cur.append(t)
+        if t["post"] and t["post"][-1] in ".?!":
+            sents.append(cur); cur = []
+    if cur:
+        sents.append(cur)
+    return sents
+
+
+def split_take(key, n):
+    """Cut a cached line take back into its n sentence parts (take() joins them with pure-zero pauses)."""
+    y, sr = sf.read(CACHE / f"{key}.wav")
+    y = y if y.ndim == 1 else y.mean(axis=1)
+    z = np.concatenate([[0], (y == 0).astype(np.int8), [0]])
+    d = np.diff(z)
+    runs = [(a, b) for a, b in zip(np.where(d == 1)[0], np.where(d == -1)[0]) if b - a >= int(0.15 * sr)]
+    if len(runs) > n - 1:  # digital silence inside a sentence: keep the runs that match a pause length
+        gaps = sorted(set(int(g * SR) for g in PAUSE.values()))
+        runs = [(a, b) for a, b in runs if min(abs((b - a) - g) for g in gaps) <= int(0.02 * sr)]
+    if len(runs) != n - 1:
+        return None, None
+    parts, gaps, a = [], [], 0
+    for r0, r1 in runs:
+        parts.append(y[a:r0]); gaps.append(r1 - r0); a = r1
+    parts.append(y[a:])
+    return parts, gaps
+
+
+def sentence_f0(key, n):
+    parts, _ = split_take(key, n)
+    if parts is None:
+        return None
+    out = []
+    for p in parts:
+        tmp = CACHE / f"_f0_{os.getpid()}.wav"
+        sf.write(tmp, p, SR); out.append(f0_median(tmp)); tmp.unlink()
+    return out
+
+
+def fix(specs, tries, hz_max):
+    """Re-voice single sentences ("12.1" = line 12, 2nd sentence) and splice them into the cached line take.
+    The other sentences keep their audio. A new take is kept only when its median pitch is <= hz_max (the
+    video's main voice); otherwise up to `tries` takes and the one closest to the video median is used."""
+    lines = {str(L["id"]): L for L in json.loads((ROOT / ".yt" / "lines.json").read_text())}
+    index = json.loads((ROOT / ".yt" / "voice.json").read_text())
+    lex = meta().get("say") or {}
+    want = {}
+    for s in specs:
+        lid, _, si = s.partition(".")
+        want.setdefault(lid, set()).add(int(si or 0))
+    allf = [f for lid, k in index.items() for f in (sentence_f0(k, len(sentences(lines[lid]["text"], lex))) or []) if f]
+    ref = float(np.median([f for f in allf if f <= hz_max])) if allf else hz_max * 0.85
+    print(f"target: median pitch <= {hz_max:.0f} Hz (main voice ~{ref:.0f} Hz), up to {tries} take(s) per sentence")
+    spent = 0
+    for lid in sorted(want, key=int):
+        key = index[lid]
+        sents = sentences(lines[lid]["text"], lex)
+        parts, gaps = split_take(key, len(sents))
+        if parts is None:
+            print(f"line {lid}: could not find the sentence breaks in the take; skipped"); continue
+        old = json.loads((CACHE / f"{key}.json").read_text())
+        # old word timings per sentence, relative to the sentence start
+        starts = np.cumsum([0] + [len(p) + g for p, g in zip(parts, gaps + [0])])[:-1] / SR
+        wi, per = 0, []
+        for k, sent in enumerate(sents):
+            ws = old["words"][wi:wi + len(sent)]; wi += len(sent)
+            per.append([dict(w, start=round(w["start"] - starts[k], 3), end=round(w["end"] - starts[k], 3)) for w in ws])
+        for si in sorted(want[lid]):
+            if si >= len(sents):
+                print(f"line {lid}: no sentence {si}"); continue
+            tw = [w for t in sents[si] for w in t["tts"]]
+            best = None
+            for attempt in range(tries):
+                x, sr = tts(" ".join(tw)); spent += len(" ".join(tw))
+                y = steady(trim(x, sr), sr, tw)
+                tmp = CACHE / f"_fix_{os.getpid()}.wav"
+                sf.write(tmp, y, SR); f = f0_median(tmp)
+                heard = whisper(tmp); tmp.unlink(missing_ok=True)
+                print(f"   {lid}.{si} take {attempt + 1}: {f:.0f} Hz  {' '.join(tw)[:50]}", flush=True)
+                if best is None or abs(f - ref) < abs(best[0] - ref):
+                    best = (f, y, heard)
+                if f and f <= hz_max:
+                    break
+            f, y, heard = best
+            st, en = timings(tw, heard, len(y) / SR)
+            ws, k = [], 0
+            for t in sents[si]:
+                n = len(t["tts"])
+                a = st[k] if k < len(st) else len(y) / SR
+                ws.append({"w": t["w"], "start": round(a, 3), "end": round(en[k + n - 1] if n else a, 3)}); k += n
+            parts[si], per[si] = y, ws
+            print(f"line {lid}.{si}: kept {f:.0f} Hz" + ("" if f <= hz_max else "  (still high: tell the user)"))
+        # re-join with the original pauses
+        out, words, t0 = [], [], 0.0
+        for k, p in enumerate(parts):
+            out.append(p)
+            words += [dict(w, start=round(w["start"] + t0, 3), end=round(w["end"] + t0, 3)) for w in per[k]]
+            t0 += len(p) / SR
+            if k < len(gaps):
+                out.append(np.zeros(gaps[k])); t0 += gaps[k] / SR
+        yy = np.concatenate(out)
+        bak = CACHE / f"{key}.orig.wav"
+        if not bak.exists():
+            (CACHE / f"{key}.wav").rename(bak); (CACHE / f"{key}.json").rename(CACHE / f"{key}.orig.json")
+        sf.write(CACHE / f"{key}.wav", yy, SR)
+        (CACHE / f"{key}.json").write_text(json.dumps(dict(old, dur=round(len(yy) / SR, 3), words=words), ensure_ascii=False))
+        print(f"line {lid}: {old['dur']:.1f}s -> {len(yy) / SR:.1f}s")
+    print(f"sent {spent} characters to Sarvam")
+
+
+def sentence_report(index, lines, lex, hz_max=None):
+    """Per-sentence pitch: a line can mix two registers (one TTS request per sentence)."""
+    rows = []
+    for lid, k in index.items():
+        if lid not in lines:
+            continue
+        fs = sentence_f0(k, len(sentences(lines[lid]["text"], lex))) or []
+        rows += [(lid, i, f) for i, f in enumerate(fs) if f]
+    if len(rows) < 5:
+        return
+    med = float(np.median([f for _, _, f in rows]))
+    hz_max = hz_max or med * 1.15
+    bad = [f"{lid}.{i}" for lid, i, f in rows if f > hz_max]
+    if bad:
+        print(f"   SENTENCE PITCH: {len(bad)} sentence(s) above {hz_max:.0f} Hz (video median {med:.0f}) may sound like a second voice: {' '.join(bad)}")
+        print(f"   Ask the user before re-voicing (credits): yt voice fix {' '.join(bad)} --yes")
+
+
 def run(redo):
     lines = json.loads((ROOT / ".yt" / "lines.json").read_text())
     lex = meta().get("say") or {}
@@ -364,6 +495,7 @@ def run(redo):
     for n in NOTES:
         print("   note: " + n)
     pitch_report(index)
+    sentence_report(index, {str(L["id"]): L for L in lines}, lex)
 
 
 def f0_median(path):
@@ -497,6 +629,15 @@ if __name__ == "__main__":
         for L in json.loads((ROOT / ".yt" / "lines.json").read_text()):
             toks = H.tokens(L["text"], lex)
             print(f"{L['id']:>3} | " + " ".join(w for t in toks for w in t["tts"]))
+    elif a[:1] == ["fix"]:  # yt voice fix 3.0 12.1 --yes [--tries 3] [--hz 122]: re-voice single sentences
+        specs = [x for i, x in enumerate(a[1:], 1) if re.fullmatch(r"\d+(\.\d+)?", x) and a[i - 1] not in ("--tries", "--hz")]
+        if "--yes" not in a and os.environ.get("YT_YES") != "1":
+            raise SystemExit(f"Re-voicing {len(specs)} sentence(s) spends Sarvam credits. Ask the user first, then run: yt voice fix {' '.join(specs)} --yes")
+        opt = lambda k, d: float(a[a.index(k) + 1]) if k in a else d  # noqa: E731
+        fix(specs, int(opt("--tries", 1)), opt("--hz", 122))
+    elif a[:1] == ["pitch"]:  # free: per-sentence pitch of every line
+        lines = {str(L["id"]): L for L in json.loads((ROOT / ".yt" / "lines.json").read_text())}
+        sentence_report(json.loads((ROOT / ".yt" / "voice.json").read_text()), lines, meta().get("say") or {})
     elif a[:1] == ["say"]:
         k = take(" ".join(a[1:]), meta().get("say") or {}, force=True)
         print(CACHE / f"{k}.wav")

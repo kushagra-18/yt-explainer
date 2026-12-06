@@ -14,6 +14,7 @@
 #   yt assets                  fetch images listed under img: in video.md front matter (+ cutouts)
 #   yt qa [t1 t2 ...]          snapshots (scene middles or given times) -> qa/sheet-*.jpg ; LOOK at them
 #   yt preview [from] [to]     render a slice with audio -> renders/preview.mp4 (default 0-60 s)
+#   yt clips [names]           cut front-matter clips: (Commons/own video) into frame sheets for @doc {clip}
 #   yt audio                   music + SFX + voice mix -> .yt/mix.wav
 #   yt render                  full render by segments (cached per segment) + mix -> renders/<slug>.mp4
 #   yt pack                    SRT captions + chapters + description -> upload/
@@ -54,6 +55,7 @@ JSON
   thumb) need_project; node "$K/engine/build.mjs" --plan >/dev/null || true; "$PY" "$K/engine/thumb.py" "$@" ;;
   voice) need_project; node "$K/engine/build.mjs" --plan >/dev/null || { node "$K/engine/build.mjs" --plan | tail -20; exit 1; }; "$PY" "$K/engine/voice.py" "$@"; node "$K/engine/build.mjs" --plan | tail -3 ;;
   assets) need_project; node "$K/engine/build.mjs" --plan >/dev/null || true; "$PY" "$K/engine/assets.py" "$@" ;;
+  clips) need_project; node "$K/engine/build.mjs" --plan >/dev/null || true; "$PY" "$K/engine/clips.py" "$@" ;;
   qa) need_project; fonts; bash "$K/engine/qa.sh" "$K" "$@" ;;
   audio) need_project; node "$K/engine/build.mjs" >/dev/null; bash "$K/engine/sfxdump.sh" "$K"; "$PY" "$K/engine/audio.py" "$@" ;;
   preview) need_project; fonts; bash "$K/engine/render.sh" "$K" preview "${1:-0}" "${2:-60}" ;;

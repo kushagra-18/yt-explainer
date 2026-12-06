@@ -52,3 +52,12 @@ names → `yt names pick "Kalyan=कल्याण"`, words that flip to Englis
   like a different voice: tell the user (line + time) and ask before re-rolling.
 - Never change voice settings in brand.json without the user: they change every line, and cache-key fields
   (pace, temperature, rate, level_db, speaker, model) re-voice everything (credits).
+
+## Two voices in one video (user, Dec 2026, Neuralink: "sounds like 2 people")
+Sarvam sometimes answers a sentence in a lighter, higher register (~130-200 Hz) instead of aryaman's deep one
+(~90-115 Hz). Each sentence is its own request, so it flips INSIDE lines and the per-line PITCH CHECK misses it.
+- `yt voice pitch` (free) lists sentences above 1.15x the video median (`yt voice` prints it too).
+- `yt voice fix 1.0 5.1 17.0 --yes --tries 3 --hz 122` re-voices ONLY those sentences (line.sentence, 0-based), keeps a take
+  when its median pitch <= --hz, else the closest of --tries takes, and splices it into the cached line (other sentences
+  untouched; original saved as <key>.orig.wav). Ask the user first with the exact ids, char count and tries.
+- Emphatic hook lines and short "Lekin ek catch hai."-style lines tend to stay high even after 3 takes.

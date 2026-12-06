@@ -218,15 +218,19 @@ function cue(s, spec, fallback) {
   err(`scene @${s.layout} (line ${s.srcLine}): cue "${spec}" is not spoken in this scene. Spoken: ${s.words.map((w) => w.w).join(' ')}`);
   return fallback;
 }
-// resolve every `at:` in params (any depth) to seconds
+// resolve every `at:` in params (any depth) to seconds; also the cue-valued params below (anatomy, doc clips)
+const CUEK = new Set(['at', 'viewAt', 'zoomAt', 'clipAt', 'flyAt']);
+const CUEK_LAYOUT = { anatomy: ['fire', 'cut', 'chip', 'wireless', 'computer'] };
 function resolve(s, v) {
   if (Array.isArray(v)) return v.map((x) => resolve(s, x));
-  if (v && typeof v === 'object') { const o = {}; for (const [k, x] of Object.entries(v)) o[k] = (k === 'at' || k === 'viewAt') ? (Array.isArray(x) ? x.map((c) => cue(s, c, null)) : cue(s, x, null)) : resolve(s, x); return o; }
+  if (v && typeof v === 'object') { const o = {}; for (const [k, x] of Object.entries(v)) o[k] = (CUEK.has(k) && (typeof x === 'string' || typeof x === 'number' || Array.isArray(x))) ? (Array.isArray(x) ? x.map((c) => cue(s, c, null)) : cue(s, x, null)) : resolve(s, x); return o; }
   return v;
 }
 for (const s of timeline) {
   s.p = resolve(s, s.params || {});
+  for (const k of CUEK_LAYOUT[s.layout] || []) if (typeof s.p[k] === 'string' || typeof s.p[k] === 'number') s.p[k] = cue(s, s.p[k], null);
   const L = LAYOUTS[s.layout];
+  if (s.layout === 'doc' && s.p.img === undefined && s.p.clip === undefined) err(`scene @doc (line ${s.srcLine}): needs "img" (a photo) or "clip" (footage from clips:)`);
   for (const r of L.required || []) if (s.p[r] === undefined) err(`scene @${s.layout} (line ${s.srcLine}): needs "${r}". ${L.doc}`);
   for (const k of Object.keys(s.p)) if (!L.params.includes(k) && !['min', 'trans', 'src', 'lower', 'cam', 'bg', 'stamp', 'pops', '_card'].includes(k)) warn(`scene @${s.layout} (line ${s.srcLine}): unknown param "${k}" (known: ${L.params.join(', ')})`);
   s.speech = s.words.length ? [s.words[0].t, s.words[s.words.length - 1].e] : [0.2, s.dur - 0.3];
@@ -253,6 +257,13 @@ function mapImgs(v, key) {
   return v;
 }
 for (const s of timeline) s.p = mapImgs(s.p);
+// clips (@doc {clip: "name"}): frame sheets cut by `yt clips` -> manifest inlined into the scene params
+for (const s of timeline) {
+  if (typeof s.p.clip !== 'string') continue;
+  const f = path.join(ROOT, 'assets/clips', s.p.clip, 'clip.json');
+  if (fs.existsSync(f)) s.p.clip = JSON.parse(fs.readFileSync(f, 'utf8'));
+  else { warn(`clip "${s.p.clip}" (line ${s.srcLine}) not cut yet — run: yt clips`); s.p.clip = null; }
+}
 if (missing.size) warn(`images not in assets/img yet (placeholders used): ${[...missing].join(', ')} — run: yt assets`);
 
 // icons used anywhere
@@ -315,7 +326,7 @@ const storyT = story.reduce((a, s) => a + s.dur, 0) || 1;
 const dataT = story.filter((s) => DATA.has(s.layout)).reduce((a, s) => a + s.dur, 0);
 if (dataT / storyT > BUDGET + 1e-9) warn(`charts/number cards are ${Math.round(dataT / storyT * 100)}% of screen time (budget for ${GENRE}: ${Math.round(BUDGET * 100)}%). Keep only the numbers that ARE the point; show the rest with @scene / @ride / @cash / @photo.`);
 for (let i = 1; i < story.length; i++) if (DATA.has(story[i].layout) && DATA.has(story[i - 1].layout)) err(`two data scenes in a row (lines ${story[i - 1].srcLine}, ${story[i].srcLine}): put a story scene between them or merge them`);
-for (let i = 1; i < story.length; i++) if (story[i].layout === story[i - 1].layout && !['scene', 'people', 'railmap', 'netmap', 'split', 'doc'].includes(story[i].layout)) warn(`same layout twice in a row: @${story[i].layout} (lines ${story[i - 1].srcLine}, ${story[i].srcLine})`);
+for (let i = 1; i < story.length; i++) if (story[i].layout === story[i - 1].layout && !['scene', 'people', 'railmap', 'netmap', 'split', 'doc', 'anatomy'].includes(story[i].layout)) warn(`same layout twice in a row: @${story[i].layout} (lines ${story[i - 1].srcLine}, ${story[i].srcLine})`);
 // plain text cards (user decision, Nov 2026: a bare blue slide with 2 lines for 5 s breaks concentration).
 // Punch lines go on a live @scene (title + cast reacting); @statement only as a rare, short (<= 5 s) interrupt.
 const STMT_MAX = { explainer: 3, whatif: 1, horror: 1 }[GENRE] ?? 2;

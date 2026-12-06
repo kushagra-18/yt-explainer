@@ -65,7 +65,7 @@ the video folder, e.g. `cd ~/yt-explainers/videos/<slug> && yt plan`).
    (sources). Same message: name auditions `yt names` → user picks → `yt names pick A=1 B=3`.
 5. **Scenes**: add one `@layout {...}` above each paragraph (`references/video-format.md` — read it every time).
    A new shot every 6-12 s (split long paragraphs). Mostly `@scene` with different sets / times / cam / cast
-   beats; `@ride` for journeys; `@cash` for money; `@statement` for punch lines; a chart only when the number
+   beats; `@anatomy` for body/brain science; `@doc {clip}` for real CC footage; `@ride` for journeys; `@cash` for money; `@statement` for punch lines; a chart only when the number
    is the point. Time things to words with `at:` cues.
 6. `yt plan` → fix every error/warning (unknown cue words print the scene's spoken words).
 7. `yt assets` (only if photos/logos are used) → check `qa/assets.jpg`.
@@ -96,6 +96,8 @@ Network videos also carry 3-5 real Commons photos inside the video (`@doc`, cred
 | `yt names` / `yt names pick A=1 B=word` | pronunciation auditions / save to lexicon |
 | `yt spoken` | exact text the voice gets, per line: READ it all before `yt voice` |
 | `yt voice [ids]` | voiceover (cached) / re-roll ids |
+| `yt voice pitch` / `yt voice fix 3.1 7.0 --yes --tries 3` | per-sentence pitch check (free) / re-voice single sentences that came out in the lighter voice |
+| `yt clips` | cut `clips:` footage (Commons CC video) into frame sheets for `@doc {clip}` |
 | `yt net …` / `yt thumb` | network maps / thumbnail from `thumb:` (yt-network sub-skill) |
 | `yt assets [--redo x] [--sheet]` | fetch `img:` images, cutouts, credits, contact sheet |
 | `yt qa [t ...]` | labelled snapshot sheets → qa/ (full frames in qa/snaps) |

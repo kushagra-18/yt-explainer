@@ -192,6 +192,26 @@ in docu: no tilted paper cards). Photos: Commons only, check licence in `yt asse
 @doc {img: "shifa", headlines: [{source: "The Lancet", date: "Jan 2025", text: "...", at: "Lancet"}], credit: "..."}
 ```
 
+**doc + clip** — real FOOTAGE instead of a photo (Dec 2026): front matter `clips: {name: {src: "commons:File:X.ogv" | "path.mp4", from, to, fps: 15, credit}}`
+→ `yt clips` cuts frame sheets into assets/clips/<name>/ → `@doc {clip: "name", clipAt: cue, speed, title, place, date, credit, tag}`.
+Plays frame-exactly (no <video>), holds the last frame. `tag` = small yellow chip top-right: say what the footage is
+("Research footage, 2011 · Neuralink nahi"). Only Commons/CC or the user's files: never a company's YouTube/X video.
+Commons search: `filetype:video` + topic (PLOS/BMC supplementary videos are CC BY and often perfect).
+```
+@doc {clip: "cursor", title: "Sirf *soch* kar cursor", place: "Lab, University of Pittsburgh", date: "15 Sep 2011", credit: "Wang et al., PLOS ONE 2013, CC BY 2.5", tag: "Asli footage · Neuralink nahi"}
+```
+
+**anatomy** — flat 2D science diagram, side view: brain (motor cortex), spinal cord + vertebrae, nerve to the arm/hand.
+`fire: cue` (cortex glows + sparks) · `pulse: cue | [cues] | {at, every}` (signal travels brain → cord → hand, the hand
+lifts) · `cut: true | cue` (spinal-cord break: pulses die at it, red ✕ at the hand, cord below goes grey) · `chip: cue`
+(implant on the motor cortex; pulses go up into it) · `wireless`, `computer: cue` (arc over the body to a laptop, cursor
+moves) · `labels: [{text, part: cortex|cord|break|nerve|hand|chip|computer, icon, at, ac}]` (leader lines) · `title`.
+Several in a row with `trans: "cut"` read as one evolving diagram (Neuralink: normal → paralysis → chip flyover).
+```
+@anatomy {title: "Dimaag se *haath* tak", fire: "motor", pulse: {at: "hazaaron", every: 1.7}, labels: [{text: "Motor cortex", part: "cortex", icon: "brain", at: "motor"}]}
+@anatomy {title: "Neuralink ka *flyover*", trans: "cut", cut: true, fire: 0.1, pulse: {at: 0.3, every: 1.5}, chip: "pakdo", wireless: "seedha", computer: "computer"}
+```
+
 **headlines** — real news clippings (max 4): `items: [{source, date, text, at}]`. Real headlines only.
 ```
 @headlines {items: [{source: "Economic Times", date: "Jun 2024", text: "Zerodha posts ₹4,700 crore *profit*", at: "record"}, {source: "Mint", date: "Oct 2024", text: "SEBI tightens F&O rules", at: "sebi"}]}

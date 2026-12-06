@@ -4,10 +4,30 @@
 
   // DOC (docu, Dec 2026): real photo, full-bleed, natural grade + slow Ken Burns; place/date stamp, credit;
   // optional frosted title + counter; headlines mode = photo blurred, real headlines in plain type (no paper card)
+  // real footage cut by `yt clips` into JPEG frame sheets: one tile per frame, chosen from scene time only
+  // (seek-safe, no <video>). clipAt: cue where the footage starts rolling; speed: playback rate; holds the last frame.
+  function clipEl(S, p) {
+    var c = p.clip, FW = 2027, FH = 1140, per = c.cols * c.rows;
+    var box = el('div', '', 'position:absolute;left:-40px;top:-30px;width:2000px;height:1140px;overflow:hidden;background:#000');
+    var fr = el('div', '', 'position:absolute;left:' + ((2000 - FW) / 2) + 'px;top:0;width:' + FW + 'px;height:' + FH + 'px;overflow:hidden');
+    box.appendChild(fr);
+    var imgs = c.sheets.map(function (src) {
+      var i = el('img', '', 'position:absolute;left:0;top:0;width:' + c.cols * FW + 'px;height:' + c.rows * FH + 'px;max-width:none;display:none');
+      i.decoding = 'sync'; i.src = src; fr.appendChild(i); return i;
+    });
+    var t0 = S.at(p.clipAt, 0), sp = p.speed || 1, cur = -1;
+    S.every(function (lt) {
+      var k = Math.max(0, Math.min(c.n - 1, Math.floor(Math.max(0, lt - t0) * sp * c.fps))), sh = Math.floor(k / per), j = k % per;
+      if (sh !== cur) { imgs.forEach(function (im, q) { im.style.display = q === sh ? 'block' : 'none'; }); cur = sh; }
+      imgs[sh].style.left = -(j % c.cols) * FW + 'px'; imgs[sh].style.top = -Math.floor(j / c.cols) * FH + 'px';
+    });
+    return box;
+  }
+
   L('doc', function (S, p, P) {
     S.cam = 'still';
     var hl = p.headlines ? [].concat(p.headlines) : null;
-    var im = K.image(p.img, { css: 'position:absolute;left:-40px;top:-30px;width:2000px;height:1140px', color: 'none', pos: p.pos || 'center' });
+    var im = p.clip && p.clip.sheets ? clipEl(S, p) : K.image(p.img, { css: 'position:absolute;left:-40px;top:-30px;width:2000px;height:1140px', color: 'none', pos: p.pos || 'center' });
     im.style.filter = hl ? 'blur(16px) saturate(.55) brightness(.42)' : 'saturate(.78) contrast(1.08) brightness(.9)';
     // archival dive (Dec 2026): zoom: [from, to] (scale), zoomAt: [cue, cue]; marks: [{x, y (% of frame before zoom), text, at}] ride with the image
     var wrap = el('div', '', 'position:absolute;inset:0;transform-origin:' + (p.focus || '50% 50%'));
@@ -38,7 +58,8 @@
       var st = el('div', 'dstamp', '', (p.place ? '<b>' + K.esc(p.place) + '</b>' : '') + (p.date ? '<span>' + K.esc(p.date) + '</span>' : ''));
       S.add(S.el, st); S.anim(st, 'fade', 0.5, 0.6);
     }
-    if (p.credit) { var cr = S.add(S.el, el('div', 'dcredit', '', 'Photo: ' + K.esc(p.credit))); S.anim(cr, 'fade', 0.6, 0.5); }
+    if (p.credit) { var cr = S.add(S.el, el('div', 'dcredit', '', (p.clip && p.clip.sheets ? 'Video: ' : 'Photo: ') + K.esc(p.credit))); S.anim(cr, 'fade', 0.6, 0.5); }
+    if (p.tag) { var tg = S.add('mid', el('div', 'k', 'position:absolute;right:72px;top:72px;font-size:34px;line-height:1;padding:12px 20px 6px;border-radius:8px;background:#FFC233;color:#13293D', K.rich(p.tag))); S.anim(tg, 'pop', 0.5, 0.4); }
     if (p.count) {
       var c = p.count, tc = S.at(c.at, S.slot(0, 1, 0.35));
       var box = S.add('mid', el('div', 'counter' + (c.bad ? ' bad' : ''), '', '<b>' + K.esc(c.value) + '</b><small>' + K.esc(c.label || '') + '</small>'));
